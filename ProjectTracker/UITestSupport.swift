@@ -29,6 +29,8 @@ enum UITestSupport {
             switch arg.dropFirst("--open-tab=".count) {
             case "library":  return .library
             case "pipeline": return .pipeline
+            case "overview": return .overview
+            case "meetings": return .meetings
             default:         return nil
             }
         }

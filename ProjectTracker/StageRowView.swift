@@ -118,6 +118,13 @@ struct StageRowView: View {
             }
             .padding(.top, 2)
 
+            // Each of these shows nothing until it has something to show or
+            // the stage is one it applies to.
+            StageQuickAddTask(stage: stage)
+            StageGradeRow(stage: stage)
+            StageWritingRow(stage: stage)
+            StageFeedbackRow(stage: stage)
+
             StageNotesView(stageKey: stage.id.uuidString)
         }
     }

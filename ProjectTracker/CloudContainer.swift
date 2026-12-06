@@ -114,6 +114,7 @@ enum CloudContainer {
         ResearchStore.mergeLocalIntoCloud()
         ArtifactsStore.mergeLocalIntoCloud()
         ProjectStore.mergeLocalIntoCloud()
+        RecordsStore.mergeLocalIntoCloud()
     }
 
     // MARK: - Coordinated I/O

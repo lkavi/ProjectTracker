@@ -5,7 +5,7 @@ import AppKit
 #endif
 
 enum AppTab: Hashable {
-    case pipeline, library
+    case pipeline, overview, meetings, library
 }
 
 extension ProjectStore.ImportSummary: Identifiable {
@@ -31,9 +31,16 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab: AppTab = UITestSupport.initialTab ?? .pipeline
 
-    // Projects
-    @State private var projects: [Project] = []
-    @State private var activeID: UUID?
+    // Projects live in the shared model so every tab sees the same data.
+    @State private var model = ProjectsModel()
+    private var projects: [Project] {
+        get { model.projects }
+        nonmutating set { model.projects = newValue }
+    }
+    private var activeID: UUID? {
+        get { model.activeID }
+        nonmutating set { model.activeID = newValue }
+    }
     @State private var expandedStages: Set<UUID> = []
     @State private var bufferDays: Int = ProgressStore.loadBufferDays()
     @State private var hasLoaded = false
@@ -56,6 +63,7 @@ struct ContentView: View {
     @State private var importError: String?
     @State private var showImporter = false
     @State private var showNotificationSettings = false
+    @State private var showShareProgress = false
     @State private var infoMessage: String?
     @State private var storageErrors = StorageErrors.shared
     #if os(iOS)
@@ -65,12 +73,16 @@ struct ContentView: View {
 
     private static let expandedStorageKey = "fyp-expanded-stages-v2"
 
-    private var active: Project? {
-        projects.first { $0.id == activeID } ?? projects.first
-    }
+    private var active: Project? { model.active }
 
     var body: some View {
         tabContent
+            .environment(model)
+            .sheet(isPresented: $showShareProgress) {
+                if let project = active {
+                    ShareProgressView(project: project).environment(model)
+                }
+            }
             .alert("Clear all ticked tasks?", isPresented: $showResetConfirm) {
                 TextField("Type CONFIRM", text: $resetConfirmText)
                 Button("Cancel", role: .cancel) { resetConfirmText = "" }
@@ -199,6 +211,8 @@ struct ContentView: View {
         #if os(macOS)
         TabView(selection: $selectedTab) {
             stagesTab.tabItem { Label("Stages", systemImage: "checklist") }.tag(AppTab.pipeline)
+            OverviewView().tabItem { Label("Overview", systemImage: "calendar") }.tag(AppTab.overview)
+            MeetingsView().tabItem { Label("Meetings", systemImage: "person.2") }.tag(AppTab.meetings)
             ResearchView().tabItem { Label("Library", systemImage: "book.closed") }.tag(AppTab.library)
         }
         .frame(minWidth: 640, idealWidth: 860, minHeight: 700, idealHeight: 900)
@@ -209,6 +223,12 @@ struct ContentView: View {
             NavigationStack { stagesTab.keyboardDismissToolbar() }
                 .tabItem { Label("Stages", systemImage: "checklist") }
                 .tag(AppTab.pipeline)
+            NavigationStack { OverviewView().keyboardDismissToolbar() }
+                .tabItem { Label("Overview", systemImage: "calendar") }
+                .tag(AppTab.overview)
+            NavigationStack { MeetingsView().keyboardDismissToolbar() }
+                .tabItem { Label("Meetings", systemImage: "person.2") }
+                .tag(AppTab.meetings)
             NavigationStack { ResearchView().keyboardDismissToolbar() }
                 .tabItem { Label("Library", systemImage: "book.closed") }
                 .tag(AppTab.library)
@@ -297,6 +317,7 @@ struct ContentView: View {
                 header(project)
                 alertBanner(project)
                 nextUp(project)
+                GradeSummaryCard(project: project)
                 #if os(macOS)
                 macToolbar
                 #endif
@@ -509,6 +530,9 @@ struct ContentView: View {
             Button { shareTemplate() } label: {
                 Label("Share as Template…", systemImage: "square.and.arrow.up.on.square")
             }
+            Button { showShareProgress = true } label: {
+                Label("Share Progress…", systemImage: "chart.bar.doc.horizontal")
+            }
             Button { showImporter = true } label: {
                 Label("Import File…", systemImage: "square.and.arrow.down")
             }
@@ -668,34 +692,21 @@ struct ContentView: View {
     // MARK: - Project actions
 
     private func reload() {
-        projects = ProjectStore.loadAll()
-        if activeID == nil || !projects.contains(where: { $0.id == activeID }) {
-            let stored = ProjectStore.activeProjectID
-            activeID = projects.first { $0.id == stored }?.id ?? projects.first?.id
-        }
-        ProjectStore.activeProjectID = activeID
+        model.reload()
         if expandedStages.isEmpty, let project = active {
             expandedStages = loadExpandedState() ?? Set(project.definition.stages.map(\.id))
         }
-        ProjectStore.refreshWidgetSnapshots()
     }
 
     private func setActive(_ id: UUID) {
-        activeID = id
-        ProjectStore.activeProjectID = id
+        model.setActive(id)
         if let project = active {
             expandedStages = Set(project.definition.stages.map(\.id))
         }
-        ProjectStore.refreshWidgetSnapshots()
     }
 
     private func mutateActive(_ change: (inout Project) -> Void) {
-        guard var project = active else { return }
-        change(&project)
-        if let idx = projects.firstIndex(where: { $0.id == project.id }) {
-            projects[idx] = project
-        }
-        ProjectStore.save(project)
+        model.mutateActive(change)
     }
 
     /// A project built from pasted, reviewed stages. No setup guide afterwards:
@@ -722,11 +733,7 @@ struct ContentView: View {
 
     private func deleteActiveProject() {
         guard let project = active else { return }
-        ProjectStore.delete(project)
-        projects.removeAll { $0.id == project.id }
-        activeID = projects.first?.id
-        ProjectStore.activeProjectID = activeID
-        ProjectStore.refreshWidgetSnapshots()
+        model.delete(project)
     }
 
     // MARK: - Import / export / AI prompt
