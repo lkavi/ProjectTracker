@@ -34,6 +34,9 @@ enum CloudContainer {
     /// `true` once the iCloud container URL has been successfully resolved.
     static var isAvailable: Bool { _icloudBase != nil }
 
+    /// `true` while `resolveAsync()` is still waiting for the container.
+    static var isResolving: Bool { _isResolving }
+
     enum SyncStatus {
         case syncing            // container resolved — PDFs sync across devices
         case notSignedIn        // no Apple ID / iCloud account on this device

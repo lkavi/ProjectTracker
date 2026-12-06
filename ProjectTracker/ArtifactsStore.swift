@@ -82,6 +82,26 @@ enum ArtifactsStore {
         CloudContainer.delete(at: fileURL(stageKey: stageKey, filename: file.filename))
     }
 
+    /// Removes everything stored for a stage: its notes record and its folder
+    /// of PDFs. Also clears any copy still waiting in local storage, which the
+    /// local-to-iCloud merge would otherwise bring back.
+    static func deleteStageArtifacts(stageKey: String) {
+        cache[stageKey] = nil
+        var bases = [baseURL]
+        let local = CloudContainer.localFallback
+        if local.path != baseURL.path { bases.append(local) }
+        for base in bases {
+            let items = [
+                base.appendingPathComponent("notes/\(stageKey).json"),
+                base.appendingPathComponent("files/\(stageKey)", isDirectory: true),
+            ]
+            for url in items where FileManager.default.fileExists(atPath: url.path)
+                || CloudContainer.downloadStatus(url) != nil {
+                CloudContainer.delete(at: url)
+            }
+        }
+    }
+
     // MARK: - Local → iCloud merge (files written before the container resolved)
 
     static func mergeLocalIntoCloud() {

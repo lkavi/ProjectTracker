@@ -9,6 +9,8 @@ struct NotificationSettingsView: View {
     @State private var bufferDays: Int = ProgressStore.loadBufferDays()
     @State private var authStatus: UNAuthorizationStatus = .notDetermined
     @State private var cloudStatus: CloudContainer.SyncStatus = CloudContainer.status
+    @State private var deadlineAlertsOn: Bool = NotificationStore.deadlineAlertsChoice ?? false
+    @State private var droppedCount = 0
     @Environment(\.dismiss) var dismiss
 
     init(stages: [ProjectStage], doneStageIDs: Set<UUID> = []) {
@@ -45,13 +47,30 @@ struct NotificationSettingsView: View {
                     targetCard
 
                     // ── Notifications ─────────────────────────────────────
-                    sectionHeader("Daily reminders")
+                    sectionHeader("Notifications")
 
                     if authStatus == .denied {
                         permissionDeniedBanner
                     } else if authStatus == .notDetermined {
                         requestPermissionBanner
                     }
+
+                    deadlineAlertsCard
+
+                    if droppedCount > 0 {
+                        Text("Only the \(NotificationPlanner.pendingLimit) nearest notifications can be scheduled at once. \(droppedCount) later ones are added as earlier deadlines pass.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("notification-limit-note")
+                    }
+
+                    sectionHeader("Daily reminders")
+
+                    Text("Reminders for this project's stages. Reminders you set in other projects keep running, and finished stages stop reminding you.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     VStack(spacing: 10) {
                         ForEach($prefs) { $pref in
@@ -73,8 +92,13 @@ struct NotificationSettingsView: View {
         .frame(minWidth: 580, idealWidth: 620, minHeight: 520, idealHeight: 720)
         #endif
         .onAppear {
-            NotificationStore.checkPermission { authStatus = $0 }
+            NotificationStore.checkPermission { status in
+                authStatus = status
+                deadlineAlertsOn = NotificationStore.deadlineAlertsEnabled(
+                    authorized: NotificationStore.isAuthorized(status))
+            }
             cloudStatus = CloudContainer.status
+            droppedCount = NotificationStore.lastDroppedCount
         }
         .onChange(of: prefs) { _, newValue in NotificationStore.save(newValue, stages: stages) }
         .onChange(of: bufferDays) { _, newValue in ProgressStore.saveBufferDays(newValue) }
@@ -134,6 +158,39 @@ struct NotificationSettingsView: View {
             Text("5 days early").tag(5)
             Text("1 week early").tag(7)
         }
+    }
+
+    // MARK: - Deadline alerts card
+
+    private var deadlineAlertsCard: some View {
+        Toggle(isOn: Binding(
+            get: { deadlineAlertsOn },
+            set: { newValue in
+                deadlineAlertsOn = newValue
+                NotificationStore.deadlineAlertsChoice = newValue
+                NotificationStore.refresh()
+            }
+        )) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Deadline alerts")
+                    .font(.callout.bold())
+                Text("7 days before and the day before each deadline, at 09:00. Covers every project and skips finished stages.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if deadlineAlertsOn && !NotificationStore.isAuthorized(authStatus) {
+                    Text("Allow notifications to receive them.")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .toggleStyle(.switch)
+        .accessibilityIdentifier("deadline-alerts-toggle")
+        .padding(14)
+        .background(Color.appControlBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     // MARK: - iCloud status card
@@ -236,9 +293,16 @@ struct NotificationSettingsView: View {
             Spacer()
             Button("Allow") {
                 NotificationStore.requestPermission { _ in
-                    NotificationStore.checkPermission { authStatus = $0 }
+                    NotificationStore.checkPermission { status in
+                        authStatus = status
+                        deadlineAlertsOn = NotificationStore.deadlineAlertsEnabled(
+                            authorized: NotificationStore.isAuthorized(status))
+                        // Reminders saved before permission now get scheduled.
+                        NotificationStore.refresh()
+                    }
                 }
             }
+            .accessibilityIdentifier("allow-notifications-button")
         }
         .padding(12)
         .background(Color.orange.opacity(0.12))

@@ -25,6 +25,7 @@ struct ProjectTrackerApp: App {
                 }
         }
         .windowResizability(.contentSize)
+        .commands { AppCommands() }
         #else
         WindowGroup {
             ContentView()

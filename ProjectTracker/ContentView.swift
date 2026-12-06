@@ -29,6 +29,7 @@ struct ShareSheet: UIViewControllerRepresentable {
 
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.undoManager) private var undoManager
     @State private var selectedTab: AppTab = UITestSupport.initialTab ?? .pipeline
 
     // Projects live in the shared model so every tab sees the same data.
@@ -42,6 +43,8 @@ struct ContentView: View {
         nonmutating set { model.activeID = newValue }
     }
     @State private var expandedStages: Set<UUID> = []
+    /// The project `expandedStages` belongs to.
+    @State private var expandedProjectID: UUID?
     @State private var bufferDays: Int = ProgressStore.loadBufferDays()
     @State private var hasLoaded = false
 
@@ -65,19 +68,22 @@ struct ContentView: View {
     @State private var showNotificationSettings = false
     @State private var showShareProgress = false
     @State private var infoMessage: String?
+    /// The info toast offers an Undo button (after a stage is deleted).
+    @State private var infoOffersUndo = false
     @State private var storageErrors = StorageErrors.shared
     #if os(iOS)
     @State private var showShareSheet = false
     @State private var shareItems: [Any] = []
     #endif
 
-    private static let expandedStorageKey = "fyp-expanded-stages-v2"
-
     private var active: Project? { model.active }
 
     var body: some View {
         tabContent
             .environment(model)
+            .focusedSceneValue(\.appCommands, commandActions)
+            .onAppear { model.undoManager = undoManager }
+            .onChange(of: undoManager) { _, manager in model.undoManager = manager }
             .onChange(of: model.requestedTab) { _, tab in
                 guard let tab else { return }
                 selectedTab = tab
@@ -112,9 +118,12 @@ struct ContentView: View {
             }
             .alert("Delete \"\(active?.definition.name ?? "project")\"?", isPresented: $showDeleteConfirm) {
                 Button("Cancel", role: .cancel) {}
-                Button("Delete", role: .destructive) { deleteActiveProject() }
+                Button("Delete Project Only", role: .destructive) { deleteActiveProject(includingNotesAndFiles: false) }
+                    .accessibilityIdentifier("delete-project-only-button")
+                Button("Delete Project, Notes and PDFs", role: .destructive) { deleteActiveProject(includingNotesAndFiles: true) }
+                    .accessibilityIdentifier("delete-project-and-files-button")
             } message: {
-                Text("The project structure and progress are removed. Attached PDFs and notes stay in iCloud Drive.")
+                Text("The stages, ticked tasks and records are removed. You can keep each stage's notes and attached PDFs in your Project Tracker folder, or delete them too. This can't be undone.")
             }
             .alert("Couldn't import",
                    isPresented: .constant(importError != nil), presenting: importError) { _ in
@@ -190,15 +199,27 @@ struct ContentView: View {
             }
             .overlay(alignment: .bottom) {
                 if let infoMessage {
-                    Text(infoMessage)
-                        .font(.footnote.weight(.medium))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 9)
-                        .background(.regularMaterial)
-                        .clipShape(Capsule())
-                        .padding(.bottom, 70)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                        .accessibilityIdentifier("info-message")
+                    HStack(spacing: 12) {
+                        Text(infoMessage)
+                            .accessibilityIdentifier("info-message")
+                        if infoOffersUndo {
+                            Button("Undo") {
+                                if undoManager?.canUndo == true { undoManager?.undo() }
+                                self.infoMessage = nil
+                                infoOffersUndo = false
+                            }
+                            .fontWeight(.semibold)
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("undo-button")
+                        }
+                    }
+                    .font(.footnote.weight(.medium))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .background(.regularMaterial)
+                    .clipShape(Capsule())
+                    .padding(.bottom, 70)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: infoMessage)
@@ -309,11 +330,9 @@ struct ContentView: View {
             checkSharedInbox()
         }
         .onChange(of: expandedStages) { _, newValue in saveExpandedState(newValue) }
-        .onChange(of: active?.definition.stages) { _, stages in
-            // Reminders belong to the active project's stages: follow renames,
-            // imports and project switches instead of keeping stale titles.
-            if let stages { NotificationStore.reschedule(for: stages) }
-        }
+        // Reminders and deadline alerts are re-planned by ProjectsModel on
+        // every change, for all projects.
+        .onChange(of: active?.id) { _, _ in syncExpandedStages() }
     }
 
     private func projectStages(_ project: Project) -> some View {
@@ -698,16 +717,12 @@ struct ContentView: View {
 
     private func reload() {
         model.reload()
-        if expandedStages.isEmpty, let project = active {
-            expandedStages = loadExpandedState() ?? Set(project.definition.stages.map(\.id))
-        }
+        syncExpandedStages()
     }
 
     private func setActive(_ id: UUID) {
         model.setActive(id)
-        if let project = active {
-            expandedStages = Set(project.definition.stages.map(\.id))
-        }
+        syncExpandedStages()
     }
 
     private func mutateActive(_ change: (inout Project) -> Void) {
@@ -736,9 +751,11 @@ struct ContentView: View {
         afterDismissal { showSetupGuide = true }
     }
 
-    private func deleteActiveProject() {
+    private func deleteActiveProject(includingNotesAndFiles: Bool) {
         guard let project = active else { return }
+        if includingNotesAndFiles { model.deleteNotesAndFiles(of: project) }
         model.delete(project)
+        ExpandedStageStore.remove(projectID: project.id)
     }
 
     // MARK: - Import / export / AI prompt
@@ -802,14 +819,17 @@ struct ContentView: View {
             return
         }
         applyStages(remaining)
+        showInfo("Stage deleted.", offersUndo: undoManager != nil)
     }
 
     private func applyStages(_ stages: [ProjectStage]) {
+        let existing = Set(active?.definition.stages.map(\.id) ?? [])
         mutateActive {
             $0.definition.stages = stages
             $0.progress.completedTaskIDs.formIntersection($0.allTaskIDs)
         }
-        expandedStages.formUnion(stages.map(\.id))
+        // New stages open expanded; ones the person collapsed stay collapsed.
+        expandedStages.formUnion(stages.map(\.id).filter { !existing.contains($0) })
     }
 
     // MARK: - Share extension inbox
@@ -884,21 +904,41 @@ struct ContentView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: action)
     }
 
-    private func showInfo(_ message: String) {
+    private func showInfo(_ message: String, offersUndo: Bool = false) {
         infoMessage = message
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-            if infoMessage == message { infoMessage = nil }
+        infoOffersUndo = offersUndo
+        // An Undo button needs a little longer to reach.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (offersUndo ? 5 : 2.5)) {
+            if infoMessage == message {
+                infoMessage = nil
+                infoOffersUndo = false
+            }
         }
     }
 
-    private func loadExpandedState() -> Set<UUID>? {
-        guard let saved = UserDefaults.standard.array(forKey: Self.expandedStorageKey) as? [String]
-        else { return nil }
-        return Set(saved.compactMap(UUID.init(uuidString:)))
+    /// Loads the remembered expanded stages when the project on screen changes.
+    private func syncExpandedStages() {
+        guard let project = active, project.id != expandedProjectID else { return }
+        expandedProjectID = project.id
+        expandedStages = ExpandedStageStore.load(for: project)
     }
 
     private func saveExpandedState(_ expanded: Set<UUID>) {
-        UserDefaults.standard.set(expanded.map(\.uuidString), forKey: Self.expandedStorageKey)
+        guard let id = expandedProjectID else { return }
+        ExpandedStageStore.save(expanded, for: id)
+    }
+
+    /// Menu bar commands for this window (Mac).
+    private var commandActions: AppCommandActions {
+        AppCommandActions(
+            hasProject: active != nil,
+            isBusy: showNewProject || showSetupGuide || showStageEditor || editingStage != nil
+                || pasteMode != nil || showPasteNewProject || pendingImport != nil
+                || showNotificationSettings || showShareProgress || showImporter,
+            newProject: { showNewProject = true },
+            editStages: { if active != nil { showStageEditor = true } },
+            openSettings: { showNotificationSettings = true },
+            selectTab: { selectedTab = $0 })
     }
 
     private func shortDate(_ date: Date) -> String {
