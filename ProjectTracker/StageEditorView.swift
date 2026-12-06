@@ -7,6 +7,9 @@ struct StageListEditor: View {
     @Binding var stages: [ProjectStage]
     /// Optional note per stage, e.g. what an update changed ("Moved from 2 Jul").
     var notes: [UUID: String] = [:]
+    /// Due times ("HH:mm") per stage. When nil the editor offers no time,
+    /// for example while drafting stages for a project that doesn't exist yet.
+    var dueTimes: Binding<[UUID: String]>? = nil
 
     /// Empty task titles are dropped; blank stage titles get a placeholder.
     static func cleaned(_ stages: [ProjectStage]) -> [ProjectStage] {
@@ -30,7 +33,7 @@ struct StageListEditor: View {
             Section {
                 ForEach($stages) { $stage in
                     NavigationLink {
-                        StageDetailEditor(stage: $stage)
+                        StageDetailEditor(stage: $stage, dueTime: dueTimeBinding(for: stage.id))
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(stage.title.isEmpty ? "Untitled stage" : stage.title)
@@ -67,10 +70,23 @@ struct StageListEditor: View {
         }
     }
 
+    private func dueTimeBinding(for id: UUID) -> Binding<String?>? {
+        guard let dueTimes else { return nil }
+        return Binding(get: { dueTimes.wrappedValue[id] },
+                       set: { dueTimes.wrappedValue[id] = $0 })
+    }
+
     private func subtitle(for stage: ProjectStage) -> String {
         var parts: [String] = []
         parts.append(stage.tasks.isEmpty ? "No tasks yet" : "\(stage.tasks.count) task\(stage.tasks.count == 1 ? "" : "s")")
-        if let d = stage.deadlineDate { parts.append(d.formatted(date: .abbreviated, time: .omitted)) }
+        if let d = stage.deadlineDate {
+            var text = d.formatted(date: .abbreviated, time: .omitted)
+            if let time = dueTimes?.wrappedValue[stage.id],
+               let at = DueTimeFormat.date(from: time, on: d) {
+                text += ", \(at.formatted(date: .omitted, time: .shortened))"
+            }
+            parts.append(text)
+        }
         if let w = stage.weight { parts.append(w) }
         return parts.joined(separator: " · ")
     }
@@ -82,15 +98,21 @@ struct StageEditorView: View {
     @State private var stages: [ProjectStage]
     let onSave: ([ProjectStage]) -> Void
     @Environment(\.dismiss) private var dismiss
+    /// Due times are kept in the project's records. Optional so the editor
+    /// still works (without times) where the model isn't in the environment.
+    @Environment(ProjectsModel.self) private var model: ProjectsModel?
+    @State private var dueTimes: [UUID: String] = [:]
+    @State private var originalIDs: [UUID]
 
     init(stages: [ProjectStage], onSave: @escaping ([ProjectStage]) -> Void) {
         _stages = State(initialValue: stages)
+        _originalIDs = State(initialValue: stages.map(\.id))
         self.onSave = onSave
     }
 
     var body: some View {
         NavigationStack {
-            StageListEditor(stages: $stages)
+            StageListEditor(stages: $stages, dueTimes: model == nil ? nil : $dueTimes)
                 .navigationTitle("Edit Stages")
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -104,7 +126,9 @@ struct StageEditorView: View {
                     #endif
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") {
-                            onSave(StageListEditor.cleaned(stages))
+                            let cleaned = StageListEditor.cleaned(stages)
+                            onSave(cleaned)
+                            saveDueTimes(for: cleaned)
                             dismiss()
                         }
                         .disabled(!StageListEditor.isValid(stages))
@@ -115,6 +139,26 @@ struct StageEditorView: View {
         #if os(macOS)
         .frame(minWidth: 560, minHeight: 620)
         #endif
+        .onAppear {
+            guard let model else { return }
+            let records = model.activeRecords
+            for id in originalIDs {
+                if let time = records.dueTime(for: id) { dueTimes[id] = time }
+            }
+        }
+    }
+
+    /// Times only make sense with a deadline; deleted stages lose theirs.
+    private func saveDueTimes(for saved: [ProjectStage]) {
+        guard let model else { return }
+        model.mutateActiveRecords { records in
+            for id in originalIDs where !saved.contains(where: { $0.id == id }) {
+                records.setDueTime(nil, for: id)
+            }
+            for stage in saved {
+                records.setDueTime(stage.deadlineDate == nil ? nil : dueTimes[stage.id], for: stage.id)
+            }
+        }
     }
 }
 
@@ -127,6 +171,9 @@ struct SingleStageEditorView: View {
     let onSave: (ProjectStage) -> Void
     let onDelete: () -> Void
     @Environment(\.dismiss) private var dismiss
+    /// Optional for the same reason as in `StageEditorView`.
+    @Environment(ProjectsModel.self) private var model: ProjectsModel?
+    @State private var dueTime: String?
 
     init(stage: ProjectStage, onSave: @escaping (ProjectStage) -> Void, onDelete: @escaping () -> Void) {
         _stage = State(initialValue: stage)
@@ -136,7 +183,7 @@ struct SingleStageEditorView: View {
 
     var body: some View {
         NavigationStack {
-            StageDetailEditor(stage: $stage, onDelete: {
+            StageDetailEditor(stage: $stage, dueTime: model == nil ? nil : $dueTime, onDelete: {
                 dismiss()
                 onDelete()
             })
@@ -149,7 +196,11 @@ struct SingleStageEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        if let cleaned = StageListEditor.cleaned([stage]).first { onSave(cleaned) }
+                        if let cleaned = StageListEditor.cleaned([stage]).first {
+                            onSave(cleaned)
+                            let time = cleaned.deadlineDate == nil ? nil : dueTime
+                            model?.mutateActiveRecords { $0.setDueTime(time, for: cleaned.id) }
+                        }
                         dismiss()
                     }
                     .disabled(!StageListEditor.isValid([stage]))
@@ -160,11 +211,16 @@ struct SingleStageEditorView: View {
         #if os(macOS)
         .frame(minWidth: 480, minHeight: 520)
         #endif
+        .onAppear {
+            if let model { dueTime = model.activeRecords.dueTime(for: stage.id) }
+        }
     }
 }
 
 struct StageDetailEditor: View {
     @Binding var stage: ProjectStage
+    /// Optional due time ("HH:mm"). The time control only shows when this is set.
+    var dueTime: Binding<String?>? = nil
     /// Shows a "Delete Stage" button at the bottom when set.
     var onDelete: (() -> Void)? = nil
     @State private var hasDeadline: Bool
@@ -172,8 +228,9 @@ struct StageDetailEditor: View {
     @State private var weight: String
     @State private var confirmDelete = false
 
-    init(stage: Binding<ProjectStage>, onDelete: (() -> Void)? = nil) {
+    init(stage: Binding<ProjectStage>, dueTime: Binding<String?>? = nil, onDelete: (() -> Void)? = nil) {
         _stage = stage
+        self.dueTime = dueTime
         self.onDelete = onDelete
         _hasDeadline = State(initialValue: stage.wrappedValue.deadlineDate != nil)
         _deadline = State(initialValue: stage.wrappedValue.deadlineDate ?? Date())
@@ -187,6 +244,14 @@ struct StageDetailEditor: View {
                 Toggle("Has a deadline", isOn: $hasDeadline)
                 if hasDeadline {
                     DatePicker("Deadline", selection: $deadline, displayedComponents: .date)
+                    if let dueTime {
+                        Toggle("Due at a set time", isOn: hasTimeBinding(dueTime))
+                            .accessibilityIdentifier("due-time-toggle")
+                        if dueTime.wrappedValue != nil {
+                            DatePicker("Time", selection: timeBinding(dueTime), displayedComponents: .hourAndMinute)
+                                .accessibilityIdentifier("due-time-picker")
+                        }
+                    }
                 }
                 TextField("Weighting, e.g. 15% (optional)", text: $weight)
             }
@@ -238,6 +303,7 @@ struct StageDetailEditor: View {
         .navigationTitle(stage.title.isEmpty ? "Stage" : stage.title)
         .onChange(of: hasDeadline) { _, on in
             stage.deadline = on ? Self.string(from: deadline) : nil
+            if !on { dueTime?.wrappedValue = nil }
         }
         .onChange(of: deadline) { _, date in
             if hasDeadline { stage.deadline = Self.string(from: date) }
@@ -248,10 +314,39 @@ struct StageDetailEditor: View {
         }
     }
 
+    private func hasTimeBinding(_ dueTime: Binding<String?>) -> Binding<Bool> {
+        Binding(get: { dueTime.wrappedValue != nil },
+                set: { on in dueTime.wrappedValue = on ? (dueTime.wrappedValue ?? DueTimeFormat.defaultTime) : nil })
+    }
+
+    private func timeBinding(_ dueTime: Binding<String?>) -> Binding<Date> {
+        Binding(get: { DueTimeFormat.date(from: dueTime.wrappedValue ?? DueTimeFormat.defaultTime, on: deadline) ?? deadline },
+                set: { dueTime.wrappedValue = DueTimeFormat.string(from: $0) })
+    }
+
     private static func string(from date: Date) -> String {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
         f.locale = Locale(identifier: "en_US_POSIX")
         return f.string(from: date)
+    }
+}
+
+// MARK: - Due time format
+
+/// Due times are stored as "HH:mm" (24 hour) in `ProjectRecords.dueTimes`.
+enum DueTimeFormat {
+    static let defaultTime = "12:00"
+
+    static func string(from date: Date) -> String {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+    }
+
+    /// The time applied to `day`; nil when the text isn't a valid "HH:mm".
+    static func date(from time: String, on day: Date) -> Date? {
+        let parts = time.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2, (0..<24).contains(parts[0]), (0..<60).contains(parts[1]) else { return nil }
+        return Calendar.current.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: day)
     }
 }

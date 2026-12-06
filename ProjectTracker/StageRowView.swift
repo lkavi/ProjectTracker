@@ -3,6 +3,7 @@ import SwiftUI
 /// One collapsible stage card: number, title, status line, and when expanded
 /// the deadline, task checklist and notes.
 struct StageRowView: View {
+    @Environment(ProjectsModel.self) private var model
     let stage: ProjectStage
     let number: Int
     let isDone: Bool
@@ -14,10 +15,20 @@ struct StageRowView: View {
 
     private var status: StageStatus { stage.status(done: isDone, daysEarly: bufferDays) }
 
-    /// A finished stage shows when it was due; an open one shows how long is left.
+    private var records: ProjectRecords { model.activeRecords }
+    /// Deadline with its due time applied, when the stage has a time.
+    private var deadlineWithTime: Date? { records.deadlineDateTime(for: stage) }
+
+    /// A finished stage shows when it was finished against its deadline (or
+    /// when it was due); an open one shows how long is left.
     private var secondaryText: String {
-        if status == .passed, let deadline = stage.deadlineDate { return formatted(deadline) }
-        return stage.dueText()
+        if status == .passed {
+            if let finished = records.completionDate(for: stage.id) {
+                return StageDateText.finished(on: finished, deadline: stage.deadlineDate)
+            }
+            if let deadline = stage.deadlineDate { return formatted(deadline) }
+        }
+        return StageDateText.due(deadline: stage.deadlineDate, dueAt: deadlineWithTime)
     }
 
     var body: some View {
@@ -82,7 +93,7 @@ struct StageRowView: View {
             HStack(alignment: .firstTextBaseline) {
                 if let deadline = stage.deadlineDate {
                     let target = stage.targetDate(daysEarly: bufferDays) ?? deadline
-                    Text("Deadline \(formatted(deadline))  ·  Your target \(formatted(target))")
+                    Text("Deadline \(StageDateText.deadline(deadline, dueAt: deadlineWithTime))  ·  Your target \(formatted(target))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
@@ -131,5 +142,46 @@ struct StageRowView: View {
 
     private func formatted(_ date: Date) -> String {
         date.formatted(date: .abbreviated, time: .omitted)
+    }
+}
+
+// MARK: - Date wording
+
+/// Wording for deadlines with an optional due time and for finished stages.
+/// Kept apart from the view so it can be tested.
+enum StageDateText {
+    /// "12 Mar 2027" or "12 Mar 2027, 13:00".
+    static func deadline(_ day: Date, dueAt: Date?) -> String {
+        let date = day.formatted(date: .abbreviated, time: .omitted)
+        guard let dueAt else { return date }
+        return "\(date), \(dueAt.formatted(date: .omitted, time: .shortened))"
+    }
+
+    /// Like the shared `dueText`, but "Due today at 13:00" on the day when
+    /// the stage has a due time.
+    static func due(deadline: Date?, dueAt: Date?, from today: Date = Date()) -> String {
+        if let dueAt, Calendar.current.isDate(dueAt, inSameDayAs: today) {
+            return "Due today at \(dueAt.formatted(date: .omitted, time: .shortened))"
+        }
+        return dueText(for: deadline, from: today)
+    }
+
+    /// "Finished 3 days early", "Finished 1 day late", "Finished on the day
+    /// it was due", or "Finished 12 Mar 2027" when there was no deadline.
+    static func finished(on completed: Date, deadline: Date?) -> String {
+        guard let deadline else {
+            return "Finished \(completed.formatted(date: .abbreviated, time: .omitted))"
+        }
+        let cal = Calendar.current
+        let days = cal.dateComponents([.day],
+                                      from: cal.startOfDay(for: completed),
+                                      to: cal.startOfDay(for: deadline)).day ?? 0
+        switch days {
+        case 0:   return "Finished on the due date"
+        case 1:   return "Finished 1 day early"
+        case -1:  return "Finished 1 day late"
+        case 2...: return "Finished \(days) days early"
+        default:  return "Finished \(-days) days late"
+        }
     }
 }
