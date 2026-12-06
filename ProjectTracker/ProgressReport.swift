@@ -68,6 +68,8 @@ struct ProgressReport {
             nextStageDueText = nil
             nextStageStatus = nil
         }
+
+        overallGrade = GradeMath.summary(for: project, records: records)?.averageSoFar
     }
 
     var allDone: Bool { totalCount > 0 && doneCount == totalCount }

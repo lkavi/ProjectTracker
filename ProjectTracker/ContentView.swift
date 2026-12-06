@@ -105,7 +105,7 @@ struct ContentView: View {
                 }
                 .disabled(resetConfirmText != "CONFIRM")
             } message: {
-                Text("This clears every ticked task in \"\(active?.definition.name ?? "this project")\". It can't be undone. Type CONFIRM (all caps) to proceed.")
+                Text("This clears every ticked task in \"\(active?.definition.name ?? "this project")\". Type CONFIRM (all caps) to proceed.")
             }
             .alert("Rename Project", isPresented: $showRename) {
                 TextField("Project name", text: $renameText)
@@ -160,12 +160,14 @@ struct ContentView: View {
             .sheet(isPresented: $showStageEditor) {
                 if let project = active {
                     StageEditorView(stages: project.definition.stages) { applyStages($0) }
+                        .environment(model)
                 }
             }
             .sheet(item: $editingStage) { stage in
                 SingleStageEditorView(stage: stage,
                                       onSave: { replaceStage($0) },
                                       onDelete: { removeStage(stage.id) })
+                    .environment(model)
             }
             .sheet(item: $pasteMode) { mode in
                 PasteDeadlinesView(existingStages: active?.definition.stages ?? [],
@@ -232,8 +234,60 @@ struct ContentView: View {
 
     // MARK: - Tab container
 
-    @ViewBuilder
+    /// The tabs plus everything that must run whichever tab is showing:
+    /// the first load, iCloud change handling and expanded-state upkeep.
     private var tabContent: some View {
+        tabs
+        .onAppear {
+            guard !hasLoaded else { return }
+            hasLoaded = true
+            reload()
+            checkSharedInbox()
+            if UITestSupport.opensSettingsAtLaunch {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showNotificationSettings = true }
+            }
+            #if os(macOS)
+            if let size = UITestSupport.windowSizeAtLaunch {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    NSApp.windows.first { $0.isVisible }?.setContentSize(size)
+                }
+            }
+            #endif
+            if UITestSupport.pasteTextAtLaunch != nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showPasteNewProject = true }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .iCloudContainerReady)) { _ in
+            reload()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .iCloudFilesChanged)) { _ in
+            reload()
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
+                object: NSUbiquitousKeyValueStore.default
+            )
+        ) { note in
+            guard let keys = note.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String],
+                  keys.contains(ProgressStore.bufferDaysKey) else { return }
+            bufferDays = ProgressStore.loadBufferDays()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            guard newPhase == .active else { return }
+            CloudContainer.retryIfNeeded()
+            NSUbiquitousKeyValueStore.default.synchronize()
+            reload()
+            checkSharedInbox()
+        }
+        .onChange(of: expandedStages) { _, newValue in saveExpandedState(newValue) }
+        // Reminders and deadline alerts are re-planned by ProjectsModel on
+        // every change, for all projects.
+        .onChange(of: active?.id) { _, _ in syncExpandedStages() }
+    }
+
+    @ViewBuilder
+    private var tabs: some View {
         #if os(macOS)
         TabView(selection: $selectedTab) {
             stagesTab.tabItem { Label("Stages", systemImage: "checklist") }.tag(AppTab.pipeline)
@@ -287,52 +341,6 @@ struct ContentView: View {
             }
         }
         #endif
-        .onAppear {
-            guard !hasLoaded else { return }
-            hasLoaded = true
-            reload()
-            checkSharedInbox()
-            if UITestSupport.opensSettingsAtLaunch {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showNotificationSettings = true }
-            }
-            #if os(macOS)
-            if let size = UITestSupport.windowSizeAtLaunch {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    NSApp.windows.first { $0.isVisible }?.setContentSize(size)
-                }
-            }
-            #endif
-            if UITestSupport.pasteTextAtLaunch != nil {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showPasteNewProject = true }
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .iCloudContainerReady)) { _ in
-            reload()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .iCloudFilesChanged)) { _ in
-            reload()
-        }
-        .onReceive(
-            NotificationCenter.default.publisher(
-                for: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
-                object: NSUbiquitousKeyValueStore.default
-            )
-        ) { note in
-            guard let keys = note.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String],
-                  keys.contains(ProgressStore.bufferDaysKey) else { return }
-            bufferDays = ProgressStore.loadBufferDays()
-        }
-        .onChange(of: scenePhase) { _, newPhase in
-            guard newPhase == .active else { return }
-            CloudContainer.retryIfNeeded()
-            NSUbiquitousKeyValueStore.default.synchronize()
-            reload()
-            checkSharedInbox()
-        }
-        .onChange(of: expandedStages) { _, newValue in saveExpandedState(newValue) }
-        // Reminders and deadline alerts are re-planned by ProjectsModel on
-        // every change, for all projects.
-        .onChange(of: active?.id) { _, _ in syncExpandedStages() }
     }
 
     private func projectStages(_ project: Project) -> some View {
