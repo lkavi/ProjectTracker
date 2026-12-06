@@ -130,7 +130,7 @@ struct ProgressCardView: View {
 
     private func trailingText(_ row: ProgressReport.Row) -> String {
         if row.isDone { return "Done" }
-        guard let deadline = row.deadline else { return row.status.label }
+        guard let deadline = row.deadline else { return "No deadline" }
         let date = deadline.formatted(.dateTime.day().month(.abbreviated))
         return row.status == .blocked ? "Overdue, \(date)" : date
     }

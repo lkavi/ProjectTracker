@@ -185,7 +185,7 @@ enum ProgressReportPDF {
 
     /// Stage, Deadline, Status, Finished, Weight, Mark. Widths add up to the content width.
     private static var columns: [Column] {
-        let fixed: [CGFloat] = [78, 74, 74, 50, 44]
+        let fixed: [CGFloat] = [80, 84, 76, 44, 40]
         let stage = contentWidth - fixed.reduce(0, +)
         return [Column(title: "Stage", width: stage),
                 Column(title: "Deadline", width: fixed[0]),
