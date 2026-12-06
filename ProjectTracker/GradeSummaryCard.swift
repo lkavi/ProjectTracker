@@ -21,6 +21,7 @@ struct GradeSummaryCard: View {
             .accessibilityElement(children: .combine)
             .accessibilityHint("Opens your grades")
             .accessibilityIdentifier("grade-summary-card")
+            .onAppear { if UITestSupport.scene == "grades" { showGrades = true } }
             .sheet(isPresented: $showGrades) {
                 GradesView(projectID: project.id)
                     .environment(model)

@@ -20,7 +20,7 @@ struct ResearchView: View {
     @State private var lastSaved: [ResearchItem]
     @State private var pendingSave: Task<Void, Never>?
     @State private var showingAdd = false
-    @State private var segment: LibrarySegment = .references
+    @State private var segment: LibrarySegment = UITestSupport.scene == "submissions" ? .submissions : .references
     @State private var filter = LibraryFilter()
     @State private var showingImport = false
     @State private var addingSubmission = false

@@ -67,6 +67,8 @@ struct ContentView: View {
     @State private var showImporter = false
     @State private var showNotificationSettings = false
     @State private var showShareProgress = false
+    /// Store screenshots only: the stage to scroll to (see UITestSupport.scene).
+    @State private var sceneScrollTarget: UUID?
     @State private var infoMessage: String?
     /// The info toast offers an Undo button (after a stage is deleted).
     @State private var infoOffersUndo = false
@@ -256,6 +258,21 @@ struct ContentView: View {
             if UITestSupport.pasteTextAtLaunch != nil {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showPasteNewProject = true }
             }
+            if UITestSupport.scene == "share" {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showShareProgress = true }
+            }
+            if UITestSupport.scene == "stage" {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    guard let project = active,
+                          let stage = project.definition.stages.first(where: { !project.isStageDone($0) }) else { return }
+                    expandedStages = [stage.id]
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { sceneScrollTarget = stage.id }
+                }
+            }
+            #if os(macOS)
+            UITestSupport.applyAppearanceIfAsked()
+            UITestSupport.captureWindowIfAsked()
+            #endif
         }
         .onReceive(NotificationCenter.default.publisher(for: .iCloudContainerReady)) { _ in
             reload()
@@ -344,6 +361,15 @@ struct ContentView: View {
     }
 
     private func projectStages(_ project: Project) -> some View {
+        ScrollViewReader { proxy in
+            stageScroll(project)
+                .onChange(of: sceneScrollTarget) { _, target in
+                    if let target { proxy.scrollTo(target, anchor: .top) }
+                }
+        }
+    }
+
+    private func stageScroll(_ project: Project) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: sectionSpacing) {
                 header(project)
@@ -377,6 +403,7 @@ struct ContentView: View {
                             ),
                             onEdit: { editingStage = stage }
                         )
+                        .id(stage.id)
                     }
                 }
             }

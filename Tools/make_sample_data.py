@@ -134,4 +134,33 @@ write(f"{root}/records/{p2}.json", {
     "completedAt": {stages2[0]["id"]: stamp(-10)},
 })
 
+# ---------------------------------------------------------------- library
+def ref_date(offset):
+    # The library index uses Foundation's default date coding: seconds since 2001-01-01.
+    d = today + timedelta(days=offset)
+    return (datetime(d.year, d.month, d.day, 10, 0, tzinfo=timezone.utc)
+            - datetime(2001, 1, 1, tzinfo=timezone.utc)).total_seconds()
+
+
+def ref(n, name, authors, year, status, tags, notes, offset, project=p1, link=""):
+    return {"id": uid(0x9000 + n), "name": name, "authors": authors, "year": year, "status": status,
+            "tags": tags, "notes": notes, "link": link, "addedAt": ref_date(offset), "projectID": project,
+            "citationKey": "", "entryType": "article", "doi": ""}
+
+
+write(f"{root}/research/index.json", [
+    ref(1, "Deep learning for short-term load forecasting: a review", "Hong, Fan and Wang", 2024, "read",
+        ["review", "LSTM"], "Good overview of where LSTMs beat tree models. Use table 3 in the literature review.", -70),
+    ref(2, "Gradient boosting baselines for building energy demand", "Amara and Lindqvist", 2023, "read",
+        ["baseline"], "Their feature set is close to mine. Holiday flags mattered most.", -62),
+    ref(3, "Smart-meter data cleaning in practice", "Okafor et al.", 2022, "reading",
+        ["data"], "Section 4 on gap filling is the useful part.", -30),
+    ref(4, "Evaluating forecasts: MAPE and its problems", "Rivera and Chen", 2021, "toRead",
+        ["metrics"], "", -9),
+    ref(5, "Campus energy use after hybrid teaching", "University Estates report", 2025, "toRead",
+        ["context"], "", -4, link="https://example.org/estates-report"),
+    ref(6, "Ensemble methods: course notes", "Module handbook", 2026, "reading",
+        ["notes"], "", -12, project=p2),
+])
+
 print(f"wrote sample data to {root} (active project id {p1})")

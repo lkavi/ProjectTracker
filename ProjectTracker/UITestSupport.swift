@@ -1,4 +1,7 @@
 import Foundation
+#if os(macOS)
+import AppKit
+#endif
 
 /// Hooks used only when the UI tests launch the app.
 ///
@@ -62,6 +65,100 @@ enum UITestSupport {
         }
         return nil
     }
+
+    /// `--scene=<name>` opens one particular screen right after launch, for
+    /// store screenshots: `grades`, `writing`, `share`, `submissions` or
+    /// `stage` (only the in-progress stage expanded, scrolled into view).
+    /// Ignored without `--ui-testing`.
+    static var scene: String? {
+        guard isActive else { return nil }
+        for arg in ProcessInfo.processInfo.arguments where arg.hasPrefix("--scene=") {
+            return String(arg.dropFirst("--scene=".count))
+        }
+        return nil
+    }
+
+    #if os(macOS)
+    /// `--capture-window=<file.png>` makes the Mac app draw its own window
+    /// (and any sheet on it) into a PNG a few seconds after launch and then
+    /// quit. Drawing in-process needs no screen recording permission.
+    /// Ignored without `--ui-testing`.
+    static var captureWindowPath: String? {
+        guard isActive else { return nil }
+        for arg in ProcessInfo.processInfo.arguments where arg.hasPrefix("--capture-window=") {
+            return String(arg.dropFirst("--capture-window=".count))
+        }
+        return nil
+    }
+
+    /// `--appearance=light` (or `dark`) fixes the Mac app's appearance, so
+    /// captures don't depend on the system setting. Ignored without `--ui-testing`.
+    @MainActor
+    static func applyAppearanceIfAsked() {
+        guard isActive else { return }
+        for arg in ProcessInfo.processInfo.arguments where arg.hasPrefix("--appearance=") {
+            NSApp.appearance = NSAppearance(named: arg.hasSuffix("dark") ? .darkAqua : .aqua)
+        }
+    }
+
+    @MainActor
+    static func captureWindowIfAsked(after delay: TimeInterval = 4) {
+        guard let path = captureWindowPath else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            defer { NSApp.terminate(nil) }
+            guard let window = NSApp.windows.first(where: { $0.isVisible && $0.sheetParent == nil && $0.contentView != nil }),
+                  let image = render(window) else { return }
+            let scale = window.backingScaleFactor
+            let size = window.frame.size
+            let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale),
+                                       pixelsHigh: Int(size.height * scale), bitsPerSample: 8, samplesPerPixel: 4,
+                                       hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                       bytesPerRow: 0, bitsPerPixel: 0)!
+            rep.size = size
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+            image.draw(in: NSRect(origin: .zero, size: size))
+            if let sheet = window.attachedSheet, let sheetImage = render(sheet) {
+                NSColor(white: 0, alpha: 0.25).setFill()
+                NSRect(origin: .zero, size: size).fill(using: .sourceOver)
+                let origin = NSPoint(x: sheet.frame.minX - window.frame.minX, y: sheet.frame.minY - window.frame.minY)
+                sheetImage.draw(in: NSRect(origin: origin, size: sheet.frame.size))
+            }
+            drawSelectedTabTitle(windowSize: size)
+            NSGraphicsContext.restoreGraphicsState()
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+        }
+    }
+
+    /// Drawing the window in-process leaves the selected tab's pill empty
+    /// (its label sits in a layer `cacheDisplay` doesn't reach), so the title
+    /// is drawn back in at the pill's position in the tab bar.
+    @MainActor
+    private static func drawSelectedTabTitle(windowSize: NSSize) {
+        let tabs: [(AppTab, String, CGFloat)] = [
+            (.pipeline, "Stages", -115.5), (.overview, "Overview", -39), (.meetings, "Meetings", 39.5), (.library, "Library", 115),
+        ]
+        let selected = initialTab ?? .pipeline
+        guard let (_, title, offset) = tabs.first(where: { $0.0 == selected }) else { return }
+        let text = NSAttributedString(string: title, attributes: [
+            .font: NSFont.systemFont(ofSize: 13.5, weight: .semibold),
+            .foregroundColor: NSColor.controlAccentColor,
+        ])
+        let size = text.size()
+        text.draw(at: NSPoint(x: windowSize.width / 2 + offset - size.width / 2,
+                              y: windowSize.height - 26 - size.height / 2))
+    }
+
+    @MainActor
+    private static func render(_ window: NSWindow) -> NSImage? {
+        guard let view = window.contentView?.superview ?? window.contentView,
+              let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let image = NSImage(size: view.bounds.size)
+        image.addRepresentation(rep)
+        return image
+    }
+    #endif
 
     /// Call once at launch, before anything reads preferences or files.
     static func resetIfNeeded() {

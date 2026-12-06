@@ -30,6 +30,14 @@ struct StageWritingRow: View {
                     .accessibilityIdentifier("set-word-target-button")
             }
         }
+        .onAppear {
+            // Store screenshots: open the writing log of the stage being written.
+            if UITestSupport.scene == "writing", let target, target > 0,
+               model.active?.isStageDone(stage) == false,
+               !records.wordEntries(for: stage.id).isEmpty {
+                sheet = .log
+            }
+        }
         .sheet(item: $sheet) { which in
             switch which {
             case .setTarget:

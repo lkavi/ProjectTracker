@@ -26,7 +26,7 @@ The name inside the app stays "Project Tracker"; Apple allows a longer store nam
 
 ## Promotional text (170 max, editable without a new build)
 
-> Paste your course's deadlines email. Apple Intelligence turns it into a plan with every stage, date and task. Then just tick things off.
+> New: see your running grade, your whole project on a timeline, word count targets, supervisor meeting notes and a Lock Screen countdown to the next deadline.
 
 ## Description (4,000 max)
 
@@ -38,21 +38,52 @@ Paste your course's deadlines email or handbook page as it is. Apple Intelligenc
 STAY ON TRACK
 • See what's next, what's in progress and what's overdue
 • Tick off tasks; a stage is done when its tasks are
+• See every stage on a timeline, and everything due this week across your projects
 • Set a personal target a few days before each deadline
-• Get reminders on the days and times you choose
-• Check progress from a home-screen widget
+• Get alerts a week and a day before each deadline, plus reminders on the days you choose
+• Check the next deadline from a home-screen or Lock Screen widget
+• Ask Siri for your next deadline
+
+KNOW YOUR GRADE
+Add the mark when a weighted stage comes back. See your running grade and what you need on the rest to reach your target.
+
+WRITE TO A TARGET
+Set a word count for a chapter, log your total, and see how many words a day will get you there. Keep a writing streak going.
+
+WORK WITH YOUR SUPERVISOR
+• Log each feedback round: sent, feedback received, revised
+• Keep meeting notes and turn action items into tasks
+• Share a progress picture or a one-page PDF report
 
 WHEN DEADLINES CHANGE
-Paste the new email. Dates update, new stages are added, and your ticked tasks stay ticked. You can also edit any stage by hand.
+Paste the new email. Dates update, new stages are added, and your ticked tasks stay ticked. You can also edit any stage by hand, add a task from its card, and set a due time.
+
+LIBRARY
+• Papers, links, notes and PDFs, per project
+• Search, tags and a to read, reading, read status
+• Import and export BibTeX
+• Track a paper from draft to decision
 
 ALSO
 • Notes and PDFs for each stage
-• A library for papers and links
 • Several projects at once
+• Undo, and keyboard shortcuts on Mac
 • iCloud sync across iPhone, iPad and Mac
 
 PRIVATE
 No account, no ads, no tracking. Your projects stay in your own iCloud.
+
+## What's New (version 1.3)
+
+> • Grade tracker: add marks to weighted stages and see your running grade and what you need to reach your target
+> • Overview tab: a timeline of every stage, and everything due this week across your projects
+> • Word count targets with words per day and a writing streak
+> • Feedback rounds and a supervisor meeting log with action items you can turn into tasks
+> • Deadline alerts a week and a day before, and reminders now work for all your projects
+> • Lock Screen widgets and Siri: ask for your next deadline or log your words
+> • Library: search, tags, reading status, BibTeX import and export, and a submission tracker
+> • Due times, quick-add tasks, undo, and Mac keyboard shortcuts
+> • Share your progress as a picture or a PDF report
 
 ## What's New (version 1.2)
 
