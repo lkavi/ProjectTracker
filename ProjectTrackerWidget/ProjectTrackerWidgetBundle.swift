@@ -5,5 +5,8 @@ import SwiftUI
 struct ProjectTrackerWidgetBundle: WidgetBundle {
     var body: some Widget {
         ProjectTrackerWidget()
+        #if os(iOS)
+        ProjectTrackerLockScreenWidget()
+        #endif
     }
 }
