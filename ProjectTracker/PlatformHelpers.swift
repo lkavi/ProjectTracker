@@ -53,6 +53,11 @@ extension Font {
 struct CheckboxToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button {
+            // A light tap when a task is ticked by hand (not when unticked,
+            // and not when a sync changes it).
+            if !configuration.isOn {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
             configuration.isOn.toggle()
         } label: {
             HStack(alignment: .top, spacing: 10) {
