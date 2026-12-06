@@ -22,6 +22,9 @@ struct WidgetSnapshot: Codable, Equatable {
     var isDone: Bool
     var tasks: [TaskItem]
     var notes: String
+    /// Time of day the stage is due, "HH:mm". Optional so snapshots stored by
+    /// older versions of the app still decode.
+    var dueTime: String? = nil
 
     static let sample = WidgetSnapshot(
         projectName: "Research Project",
@@ -38,6 +41,26 @@ struct WidgetSnapshot: Codable, Equatable {
         ],
         notes: "Found 12 papers so far. Building the matrix this week."
     )
+}
+
+/// "Due tomorrow at 13:00": the shared due wording plus the stage's due time,
+/// when it has one and the deadline hasn't passed. Used by the app's
+/// notifications and Siri answers and by the Lock Screen widgets.
+func dueTextWithTime(for deadline: Date?, time: String?, from today: Date = Date()) -> String {
+    let base = dueText(for: deadline, from: today)
+    guard let deadline, let time = normalizedDueTime(time) else { return base }
+    let cal = Calendar.current
+    let diff = cal.dateComponents([.day], from: cal.startOfDay(for: today),
+                                  to: cal.startOfDay(for: deadline)).day ?? 0
+    return diff >= 0 ? "\(base) at \(time)" : base
+}
+
+/// "9:5" or "09:05" -> "09:05"; nil for anything that isn't a valid time.
+func normalizedDueTime(_ time: String?) -> String? {
+    guard let time else { return nil }
+    let parts = time.split(separator: ":").compactMap { Int($0) }
+    guard parts.count == 2, (0..<24).contains(parts[0]), (0..<60).contains(parts[1]) else { return nil }
+    return String(format: "%02d:%02d", parts[0], parts[1])
 }
 
 // MARK: - Store

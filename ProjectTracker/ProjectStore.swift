@@ -284,7 +284,8 @@ enum ProjectStore {
             tasks: stage.tasks.map {
                 WidgetSnapshot.TaskItem(title: $0.title, done: project.isTaskDone($0.id))
             },
-            notes: notes
+            notes: notes,
+            dueTime: normalizedDueTime(RecordsStore.load(projectID: project.id).dueTime(for: stage.id))
         )
     }
 

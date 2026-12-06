@@ -17,14 +17,22 @@ struct Provider: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: SelectProjectIntent, in context: Context) async -> Timeline<StageEntry> {
-        let nextRefresh = Calendar.current.date(byAdding: .hour, value: 6, to: Date())
-            ?? Date().addingTimeInterval(6 * 3600)
-        return Timeline(entries: [entry(for: configuration)], policy: .after(nextRefresh))
+        let now = Date()
+        let nextRefresh = Calendar.current.date(byAdding: .hour, value: 6, to: now)
+            ?? now.addingTimeInterval(6 * 3600)
+        var entries = [entry(for: configuration, at: now)]
+        // A second entry at midnight so day counts ("5 days") roll over on time.
+        if let midnight = Calendar.current.date(byAdding: .day, value: 1,
+                                                to: Calendar.current.startOfDay(for: now)),
+           midnight < nextRefresh {
+            entries.append(entry(for: configuration, at: midnight))
+        }
+        return Timeline(entries: entries, policy: .after(nextRefresh))
     }
 
-    private func entry(for configuration: SelectProjectIntent) -> StageEntry {
+    private func entry(for configuration: SelectProjectIntent, at date: Date = Date()) -> StageEntry {
         // configuration.project == nil → follow the active project (fallback snapshot).
-        StageEntry(date: Date(),
+        StageEntry(date: date,
                    snapshot: ProgressStore.loadSnapshot(projectID: configuration.project?.id),
                    bufferDays: ProgressStore.loadBufferDays())
     }
