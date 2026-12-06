@@ -1,5 +1,20 @@
 import Foundation
 
+/// How far along the person is with a reference.
+enum ReadingStatus: String, Codable, CaseIterable, Identifiable {
+    case toRead, reading, read
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .toRead:  return "To read"
+        case .reading: return "Reading"
+        case .read:    return "Read"
+        }
+    }
+}
+
 struct ResearchItem: Codable, Identifiable, Equatable {
     var id: UUID = UUID()
     var name: String
@@ -8,6 +23,67 @@ struct ResearchItem: Codable, Identifiable, Equatable {
     var link: String = ""
     var notes: String = ""
     var addedAt: Date = Date()
+
+    // Added in 1.3. Every one of these is optional in the stored JSON: an
+    // index.json written by 1.2 (or by 1.2 still running on another device)
+    // has none of them and must keep loading with nothing lost.
+    var status: ReadingStatus = .toRead
+    var tags: [String] = []
+    /// Display form, e.g. "Ada Lovelace, Charles Babbage".
+    var authors: String = ""
+    var year: Int? = nil
+    /// The project this reference was added for; nil shows under "All projects" only.
+    var projectID: UUID? = nil
+    /// BibTeX citation key and entry type, kept so an export round-trips.
+    var citationKey: String = ""
+    var entryType: String = ""
+    var doi: String = ""
+
+    init(id: UUID = UUID(), name: String, filename: String? = nil, fileDisplayName: String? = nil,
+         link: String = "", notes: String = "", addedAt: Date = Date(),
+         status: ReadingStatus = .toRead, tags: [String] = [], authors: String = "",
+         year: Int? = nil, projectID: UUID? = nil, citationKey: String = "",
+         entryType: String = "", doi: String = "") {
+        self.id = id
+        self.name = name
+        self.filename = filename
+        self.fileDisplayName = fileDisplayName
+        self.link = link
+        self.notes = notes
+        self.addedAt = addedAt
+        self.status = status
+        self.tags = tags
+        self.authors = authors
+        self.year = year
+        self.projectID = projectID
+        self.citationKey = citationKey
+        self.entryType = entryType
+        self.doi = doi
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, filename, fileDisplayName, link, notes, addedAt
+        case status, tags, authors, year, projectID, citationKey, entryType, doi
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id              = (try? c.decodeIfPresent(UUID.self, forKey: .id)) ?? UUID()
+        name            = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? "Untitled"
+        filename        = (try? c.decodeIfPresent(String.self, forKey: .filename)) ?? nil
+        fileDisplayName = (try? c.decodeIfPresent(String.self, forKey: .fileDisplayName)) ?? nil
+        link            = (try? c.decodeIfPresent(String.self, forKey: .link)) ?? ""
+        notes           = (try? c.decodeIfPresent(String.self, forKey: .notes)) ?? ""
+        addedAt         = (try? c.decodeIfPresent(Date.self, forKey: .addedAt)) ?? Date()
+        status          = (try? c.decodeIfPresent(ReadingStatus.self, forKey: .status)) ?? .toRead
+        tags            = (try? c.decodeIfPresent([String].self, forKey: .tags)) ?? []
+        authors         = (try? c.decodeIfPresent(String.self, forKey: .authors)) ?? ""
+        year            = (try? c.decodeIfPresent(Int.self, forKey: .year)) ?? nil
+        projectID       = (try? c.decodeIfPresent(UUID.self, forKey: .projectID)) ?? nil
+        citationKey     = (try? c.decodeIfPresent(String.self, forKey: .citationKey)) ?? ""
+        entryType       = (try? c.decodeIfPresent(String.self, forKey: .entryType)) ?? ""
+        doi             = (try? c.decodeIfPresent(String.self, forKey: .doi)) ?? ""
+    }
 }
 
 /// Persists the research paper list and associated PDFs in iCloud Drive
