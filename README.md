@@ -28,9 +28,19 @@ It is deliberately a single-person tool. One person, their stages, their deadlin
 - **Next-up spotlight and urgent banner.** The first unfinished stage is pinned at the top with its checklist. Anything due within three days gets a red banner.
 - **Personal target buffer.** Aim to finish 0 to 7 days before the official date. The app and the widget show "your target" next to the real deadline.
 - **Notes and PDFs per stage.** Free-form notes, plus draft PDFs and a final-submission PDF attached to each stage.
-- **Reference library.** Papers, links, notes and PDFs in their own tab.
-- **Daily reminders.** Per-stage local notifications on the weekdays and time you choose. Nothing is scheduled until you ask for it.
+- **Reference library.** Papers, links, notes and PDFs in their own tab, with search, a To read / Reading / Read status, tags, a project filter, swipe actions, and BibTeX import and export.
+- **Grades from the weightings.** Add a mark when a stage comes back. The app shows your weighted grade so far and the average you need on the remaining stages to reach your target.
+- **Overview tab.** Everything due this week across all projects, plus a timeline of the stages of any project.
+- **Word count targets.** Give a stage a word target, log your total as you write, and see the pace you need to finish by your target date.
+- **Feedback rounds.** Record when a draft was sent, when feedback came back and when you revised it.
+- **Meetings.** Log supervisor meetings with notes and action items, and turn an action into a task on a stage.
+- **Submission tracker.** Papers and posters with a venue, a status (draft, submitted, under review, revisions, accepted, rejected) and dates.
+- **Share progress.** A progress picture or a read-only PDF report to send to a supervisor.
+- **Siri and Shortcuts.** "What's my next deadline" and "Log words".
+- **Undo and keyboard shortcuts.** Undo a ticked or deleted task; on Mac, shortcuts for a new project, the editor, settings and the four tabs.
+- **Daily reminders and deadline alerts.** Per-stage local notifications on the weekdays and time you choose, for every project, plus optional alerts 7 days and 1 day before a deadline. Deadlines can carry a due time. Nothing is scheduled until you ask for it.
 - **Multiple projects.** Create, switch, rename and delete projects. Resetting progress requires typing CONFIRM.
+- **Lock Screen countdown.** A Lock Screen widget with the days left to the next deadline.
 - **Widget in three sizes.** Next stage, deadline, target, task checklist and notes. Long-press the widget to pin it to one project or let it follow whichever project is active.
 - **iCloud sync.** Projects, notes, PDFs and references sync between your Mac and iPhone through your own iCloud Drive. It also works offline and without an iCloud account, using local storage.
 - **Tailor the template with an AI assistant.** Copy a ready-made prompt, paste it into any assistant, answer its questions, then paste its reply back with Import from Clipboard. A preview shows what will change before anything is saved, and ticked tasks survive the round-trip.
@@ -116,7 +126,21 @@ ProjectTracker/                 App target (SwiftUI, iOS + macOS in one target)
   DeadlineListParser.swift        Dates, titles, weights and bullet tasks out of pasted text
   StageRowView.swift              Collapsible stage card with checklist
   StageNotesView.swift            Per-stage notes plus draft / final PDFs
-  ResearchView.swift              Reference library tab
+  ResearchView.swift              Library tab: references and submissions
+  BibTeX.swift, LibraryFilter.swift  BibTeX import/export, search and filters
+  SubmissionsView.swift           Submission tracker
+  MeetingsView.swift              Meetings tab: notes and action items
+  OverviewView.swift              Overview tab: this week across projects, stage timeline
+  ThisWeek.swift, StageTimeline.swift  The data and drawing behind the Overview tab
+  ProjectsModel.swift             Observable model shared by the tabs: projects, records, undo
+  ProjectRecords.swift            Marks, due times, word log, feedback, meetings, submissions (one file per project)
+  GradeMath.swift, GradesView.swift, GradeSummaryCard.swift, StageGradeRow.swift  Weighted grades
+  WritingMath.swift, WritingLogView.swift, StageWritingRow.swift  Word targets and the writing log
+  FeedbackMath.swift, FeedbackRoundsView.swift, StageFeedbackRow.swift  Feedback and revision rounds
+  ShareProgressView.swift, ProgressCard.swift, ProgressReport.swift  Progress picture and PDF report
+  NotificationPlanner.swift       Works out which reminders and deadline alerts to schedule
+  AppIntents.swift                Siri and Shortcuts actions
+  AppCommands.swift               Mac menu commands and keyboard shortcuts
   NotificationSettingsView.swift  Settings: target buffer, daily reminders, iCloud status
   NotificationStore.swift         Reminder preferences and scheduling
   ProjectStore.swift              Project JSON files, export/import, widget snapshots
@@ -133,12 +157,14 @@ ProjectTrackerTests/            Unit tests (Swift Testing)
 ProjectTrackerUITests/          XCUITest flows: first project, stage completion, relaunch, reset, settings, library
 Config/                         Shared.xcconfig and Local.xcconfig.example (Team ID lives in the ignored Local.xcconfig)
 Tools/generate_icon.swift       Script that renders the app icon PNGs
+Tools/generate_poster.swift     Script that turns a capture into an App Store poster (headline plus framed screen)
+Tools/make_sample_data.py       Sample data for screenshots, with dates relative to today
 docs/                           README screenshots, App Store listing copy, publishing guide and store screenshots
 ```
 
 ## Where your data lives
 
-Everything is plain files in your own iCloud Drive container (or local Documents when iCloud is unavailable): one JSON file per project, one JSON file of notes per stage, PDFs in per-stage folders, and a JSON index for the library. The app never talks to a server. See [PRIVACY.md](PRIVACY.md).
+Everything is plain files in your own iCloud Drive container (or local Documents when iCloud is unavailable): one JSON file per project, one JSON file of records per project (marks, word log, feedback, meetings, submissions), one JSON file of notes per stage, PDFs in per-stage folders, and a JSON index for the library. The app never talks to a server. See [PRIVACY.md](PRIVACY.md).
 
 ## Current limitations
 

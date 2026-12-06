@@ -104,10 +104,21 @@ enum UITestSupport {
     @MainActor
     static func captureWindowIfAsked(after delay: TimeInterval = 4) {
         guard let path = captureWindowPath else { return }
+        note("will capture to \(path)")
+        // The toolbar strip is kept from before any scene scrolls, because content
+        // scrolled under the toolbar draws straight through it in this kind of capture.
+        var toolbarStrip: NSImage?
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            if let window = NSApp.windows.first(where: { $0.sheetParent == nil && $0.contentView != nil }) {
+                toolbarStrip = render(window)
+            }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             defer { NSApp.terminate(nil) }
-            guard let window = NSApp.windows.first(where: { $0.isVisible && $0.sheetParent == nil && $0.contentView != nil }),
-                  let image = render(window) else { return }
+            let candidates = NSApp.windows.filter { $0.sheetParent == nil && $0.contentView != nil }
+            if candidates.isEmpty { note("no windows (\(NSApp.windows.count) total)") }
+            guard let window = candidates.first(where: { $0.isVisible }) ?? candidates.first,
+                  let image = render(window) else { note("nothing to render"); return }
             let scale = window.backingScaleFactor
             let size = window.frame.size
             let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale),
@@ -118,6 +129,10 @@ enum UITestSupport {
             NSGraphicsContext.saveGraphicsState()
             NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
             image.draw(in: NSRect(origin: .zero, size: size))
+            if let toolbarStrip, toolbarStrip.size == image.size {
+                let strip = NSRect(x: 0, y: size.height - 52, width: size.width, height: 52)
+                toolbarStrip.draw(in: strip, from: strip, operation: .copy, fraction: 1)
+            }
             if let sheet = window.attachedSheet, let sheetImage = render(sheet) {
                 NSColor(white: 0, alpha: 0.25).setFill()
                 NSRect(origin: .zero, size: size).fill(using: .sourceOver)
@@ -126,7 +141,11 @@ enum UITestSupport {
             }
             drawSelectedTabTitle(windowSize: size)
             NSGraphicsContext.restoreGraphicsState()
-            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            do {
+                try rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            } catch {
+                note("could not write \(path): \(error)")
+            }
         }
     }
 
@@ -147,6 +166,17 @@ enum UITestSupport {
         let size = text.size()
         text.draw(at: NSPoint(x: windowSize.width / 2 + offset - size.width / 2,
                               y: windowSize.height - 26 - size.height / 2))
+    }
+
+    /// Capture problems go to a small log in the temporary folder.
+    private static func note(_ text: String) {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ProjectTrackerCapture.log")
+        let line = Data((text + "\n").utf8)
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile(); handle.write(line); try? handle.close()
+        } else {
+            try? line.write(to: url)
+        }
     }
 
     @MainActor

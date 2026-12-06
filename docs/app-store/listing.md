@@ -152,19 +152,26 @@ Paste this into App Review Information → Notes. It is also the reply to a Guid
 
 ## Screenshots
 
-Plain, unframed captures of the real app with sample data, at the exact sizes App Store Connect asks for. Files are in [`screenshots/`](screenshots/).
+### Version 1.3: posters
 
-| Device slot | Size | Files | Suggested caption (if you add framed marketing versions later) |
-|---|---|---|---|
-| iPhone 6.5" (the slot App Store Connect asks for first) | 1284 × 2778 | `iphone-6.5/01-pipeline.png` | See what is next and what is overdue |
-| | | `iphone-6.5/02-stage-notes.png` | Every stage: deadline, target, checklist, notes, PDFs |
-| | | `iphone-6.5/03-library.png` | Keep papers, links and notes together |
-| | | `iphone-6.5/04-settings.png` | Your own target buffer and daily reminders |
-| iPhone 6.9" (optional extra slot) | 1320 × 2868 | `iphone-6.9/01…04.png` | Same captions |
-| iPad 12.9" / 13" | 2048 × 2732 and 2064 × 2752 | `ipad-12.9/*.png`, `ipad-13/*.png` | Same captions |
-| Mac | 2880 × 1800 | `mac/01-pipeline.png` | Same on your Mac, synced by iCloud |
-| | | `mac/02-library.png` | Papers, links and notes in one place |
-| | | `mac/03-settings.png` | Target buffer, reminders and iCloud status |
-| | | `mac/04-pipeline-light.png` | Light and dark appearance |
+Poster-style images (headline, subline and the real app in a frame), made from captures of the app on sample data. Files are in [`screenshots/1.3/`](screenshots/1.3/). Regenerate with `Tools/make_sample_data.py` (data), the `--scene=` and `--open-tab=` launch hooks in `UITestSupport.swift` (captures) and `Tools/generate_poster.swift` (posters).
 
-The 6.5" and 12.9" sets are derived from the larger captures (scaled to width, then trimmed a few pixels top and bottom). Upload whichever size a slot asks for; App Store Connect scales the accepted set to every smaller device.
+| Device slot | Size | Files |
+|---|---|---|
+| Mac | 2880 × 1800 | `1.3/mac/01-stages.png` to `09-stage-detail.png` |
+
+| File | Headline |
+|---|---|
+| `01-stages` | Every deadline, one clear plan |
+| `02-grades` | Know the mark you need |
+| `03-overview` | This week across every project |
+| `04-writing` | Hit your word count |
+| `05-meetings` | Meetings that turn into tasks |
+| `06-library` | Your reading, organised |
+| `07-share` | Share progress in one tap |
+| `08-submissions` | Track every submission |
+| `09-stage-detail` | Feedback rounds, notes and drafts |
+
+### Earlier versions: plain captures
+
+Plain, unframed captures from versions 1.0 to 1.2 are in [`screenshots/`](screenshots/) (`iphone-6.9`, `iphone-6.5`, `iphone-6.3`, `ipad-13`, `ipad-12.9`, `mac`). They are still accepted by App Store Connect and still show screens that exist in 1.3, though the tab bar now has four tabs.

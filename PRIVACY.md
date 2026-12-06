@@ -1,6 +1,6 @@
 # Privacy Policy — Project Tracker
 
-**Last updated: 18 September 2026**
+**Last updated: 7 December 2026**
 
 Project Tracker ("the app") is designed so that your data stays yours. This
 policy explains what the app stores, where it lives, and what leaves your
@@ -21,6 +21,8 @@ and sync them between your devices:
 - Your projects: their names, stages, tasks, dates, and which tasks you have
   checked off.
 - Notes you write for each stage.
+- Marks, word counts, feedback dates, meeting notes and submissions you
+  record for a project.
 - PDF files you attach to a stage or to your reference library.
 - Your settings, such as your reminder preferences and target buffer.
 
@@ -39,7 +41,8 @@ developer has no access to your iCloud account or its contents.
   developer.
 - It does not use analytics, crash reporting, advertising, or tracking SDKs.
 - It does not require an account, email address, or sign-in.
-- Notifications ("daily reminders") are scheduled locally on your device.
+- Notifications (daily reminders and deadline alerts) are scheduled locally
+  on your device.
 
 ## Data you choose to share
 
@@ -50,6 +53,10 @@ you selected. That service is operated by a third party and is covered by
 **that service's own privacy policy**, not this one. The app never uploads
 anything on your behalf — export and sharing are always actions you take
 yourself.
+
+The app can also make **a progress picture or a PDF report** for you to send
+to someone such as a supervisor. Nothing is sent until you pick where it goes
+in the share sheet.
 
 ## Children's privacy
 

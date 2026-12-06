@@ -261,7 +261,7 @@ struct ContentView: View {
             if UITestSupport.scene == "share" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showShareProgress = true }
             }
-            if UITestSupport.scene == "stage" {
+            if UITestSupport.scene == "stage" || UITestSupport.scene == "writing" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                     guard let project = active,
                           let stage = project.definition.stages.first(where: { !project.isStageDone($0) }) else { return }
