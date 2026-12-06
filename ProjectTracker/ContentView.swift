@@ -78,6 +78,11 @@ struct ContentView: View {
     var body: some View {
         tabContent
             .environment(model)
+            .onChange(of: model.requestedTab) { _, tab in
+                guard let tab else { return }
+                selectedTab = tab
+                model.requestedTab = nil
+            }
             .sheet(isPresented: $showShareProgress) {
                 if let project = active {
                     ShareProgressView(project: project).environment(model)

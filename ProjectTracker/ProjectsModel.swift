@@ -11,6 +11,9 @@ import SwiftUI
 final class ProjectsModel {
     var projects: [Project] = []
     var activeID: UUID?
+    /// Set by any view to ask the app to show another tab (for example after
+    /// picking a stage on the Overview tab). ContentView switches and clears it.
+    var requestedTab: AppTab?
     /// Records per project id. Missing means "nothing recorded yet".
     private(set) var records: [UUID: ProjectRecords] = [:]
 
