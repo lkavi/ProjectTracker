@@ -191,6 +191,9 @@ struct StageTimelineChart: View {
     let project: Project
     let daysEarly: Int
     let today: Date
+    /// False draws the whole chart at the given width without a scroll
+    /// view (for rendering it to an image).
+    var scrollable = true
 
     @State private var availableWidth: CGFloat = 0
 
@@ -210,8 +213,12 @@ struct StageTimelineChart: View {
             } else if !layout.hasDeadlines {
                 explanation("None of the stages has a deadline yet, so there is nothing to draw. Add dates with Edit Stages on the Stages tab to see them here.")
                     .accessibilityIdentifier("timeline-no-deadlines")
-            } else {
+            } else if scrollable {
                 chart(layout)
+            } else {
+                chartContent(layout)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("timeline-chart")
             }
             if !layout.undated.isEmpty {
                 undatedList(layout.undated)
@@ -235,25 +242,7 @@ struct StageTimelineChart: View {
     private func chart(_ layout: StageTimelineLayout) -> some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
-                VStack(alignment: .leading, spacing: 8) {
-                    monthAxis(layout)
-                    todayLabel(layout)
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(layout.bars) { bar in
-                            barRow(bar, layout: layout)
-                        }
-                    }
-                }
-                .frame(width: layout.width, alignment: .leading)
-                .padding(.bottom, 6)
-                .background(alignment: .topLeading) { grid(layout) }
-                .background(alignment: .topLeading) {
-                    // An invisible anchor at today so the chart can scroll to it.
-                    HStack(spacing: 0) {
-                        Color.clear.frame(width: max(0, layout.todayX), height: 1)
-                        Color.clear.frame(width: 1, height: 1).id("today")
-                    }
-                }
+                chartContent(layout)
             }
             .scrollIndicators(.automatic)
             .task(id: "\(project.id)-\(Int(layout.width))") {
@@ -265,6 +254,29 @@ struct StageTimelineChart: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Timeline")
         .accessibilityIdentifier("timeline-chart")
+    }
+
+    /// The axis, today marker and bars at their full width.
+    private func chartContent(_ layout: StageTimelineLayout) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            monthAxis(layout)
+            todayLabel(layout)
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(layout.bars) { bar in
+                    barRow(bar, layout: layout)
+                }
+            }
+        }
+        .frame(width: layout.width, alignment: .leading)
+        .padding(.bottom, 6)
+        .background(alignment: .topLeading) { grid(layout) }
+        .background(alignment: .topLeading) {
+            // An invisible anchor at today so the chart can scroll to it.
+            HStack(spacing: 0) {
+                Color.clear.frame(width: max(0, layout.todayX), height: 1)
+                Color.clear.frame(width: 1, height: 1).id("today")
+            }
+        }
     }
 
     private func monthAxis(_ layout: StageTimelineLayout) -> some View {

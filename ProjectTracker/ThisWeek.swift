@@ -195,10 +195,13 @@ struct ThisWeekSection: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
-                        StatusBadge(status: item.status)
+                        // "Overdue by 2 days" already says it; skip the badge then.
+                        if item.status != .blocked {
+                            StatusBadge(status: item.status)
+                        }
                         Text(item.dueText)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(.caption.weight(item.status == .blocked ? .medium : .regular))
+                            .foregroundStyle(item.status == .blocked ? Color.red : Color.secondary)
                     }
                     .padding(.top, 1)
                 }
