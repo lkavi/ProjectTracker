@@ -56,7 +56,7 @@ final class DemoRecordingUITests: XCTestCase {
             name.typeText("MSc Dissertation"); pause()
             dismissKeyboard()
         }
-        tapIfPresent(element(labeled: "Master's dissertation"))
+        tapIfPresent(element(labeled: "Dissertation or thesis"))
         tapIfPresent(app.buttons["create-project-button"], then: 2)
 
         // 2. The setup guide: copy the AI prompt, then continue by hand

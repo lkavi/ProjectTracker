@@ -29,9 +29,8 @@ final class ProjectTrackerUITests: XCTestCase {
     private var nextUpTitle: XCUIElement { app.staticTexts["next-up-title"] }
 
     private let firstStageTasks = [
-        "Define your topic, problem statement, and objectives",
-        "Agree scope and success criteria with your supervisor",
-        "Write and submit the proposal",
+        "Agree the topic and scope with your supervisor",
+        "Submit the proposal",
     ]
 
     /// The first on-screen element with exactly this accessibility label.

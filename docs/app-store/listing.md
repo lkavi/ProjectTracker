@@ -95,7 +95,7 @@ No account, no ads, no tracking. Your projects stay in your own iCloud.
 
 ## What's New (version 1.1)
 
-> • Templates for final-year projects, dissertations, PhD years, exams and personal projects, with deadlines spread between your start date and final deadline
+> • Templates for final-year projects, dissertations, exams and personal projects, with deadlines spread between your start date and final deadline
 > • Edit stages and tasks in the app: add, rename, reorder, delete, set deadlines and weightings
 > • Copy a ready-made prompt for your AI assistant and import its reply straight from the clipboard, with a preview of what will change
 > • Share the assistant's reply, or a coursemate's file, straight to Project Tracker from any app's share sheet

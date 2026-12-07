@@ -51,7 +51,7 @@ final class DemoRecordingMacUITests: XCTestCase {
             name.typeText("MSc Dissertation"); pause()
         }
         clickIfPresent(app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Master's dissertation")).firstMatch, timeout: 3)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Dissertation or thesis")).firstMatch, timeout: 3)
         clickIfPresent(byID("create-project-button"), then: 2)
 
         // 2. Guide: copy the AI prompt, then continue by hand

@@ -41,198 +41,127 @@ struct ProjectTemplate: Identifiable, Hashable {
         ProjectTemplate(
             id: "final-year-project",
             name: "Final-year project",
-            summary: "Undergraduate capstone: proposal, literature, build, evaluation, report, demo.",
+            summary: "Proposal, literature, build, evaluation, report and demo.",
             stages: [
                 Stage(title: "Proposal & Scope", position: 0.10, tasks: [
-                    "Define your topic, problem statement, and objectives",
-                    "Agree scope and success criteria with your supervisor",
-                    "Write and submit the proposal"]),
+                    "Agree the topic and scope with your supervisor",
+                    "Submit the proposal"]),
                 Stage(title: "Literature Review", position: 0.25, tasks: [
-                    "Collect and read the key papers in your area",
-                    "Summarise findings in a review matrix",
-                    "Identify and articulate your research gap"]),
+                    "Read the key papers",
+                    "Write up the research gap"]),
                 Stage(title: "Requirements & Design", position: 0.40, tasks: [
-                    "Write the functional and non-functional requirements",
-                    "Draft the architecture or study design",
-                    "Get the design signed off"]),
+                    "List the requirements",
+                    "Draft the design"]),
                 Stage(title: "Implementation", position: 0.62, tasks: [
-                    "Build the core of the project",
-                    "Keep a log of key decisions and issues",
-                    "Check in with your supervisor on progress"]),
+                    "Build the core",
+                    "Show progress to your supervisor"]),
                 Stage(title: "Testing & Evaluation", position: 0.78, tasks: [
-                    "Run the evaluation with proper metrics",
-                    "Compare against a baseline where possible",
-                    "Write up results honestly, including limitations"]),
+                    "Run the evaluation",
+                    "Write up the results"]),
                 Stage(title: "Report Draft", position: 0.90, tasks: [
-                    "Assemble all chapters into one draft",
-                    "Consistency and referencing pass",
-                    "Revise after supervisor feedback"]),
+                    "Put the chapters into one draft",
+                    "Revise after feedback"]),
                 Stage(title: "Final Submission & Demo", position: 1.0, tasks: [
-                    "Proofread, format, and check references",
-                    "Prepare and rehearse the demonstration",
-                    "Back up in two places, then submit"]),
+                    "Proofread and check references",
+                    "Rehearse the demo, then submit"]),
             ]),
         ProjectTemplate(
             id: "westminster-iit-fyp",
             name: "Westminster / IIT Sri Lanka FYP",
-            summary: "IIT / University of Westminster final-year project: chapters, SRS, PPRS, POC, IPD, testing and the final report.",
+            summary: "Chapters, SRS, PPRS, POC, IPD, testing and the final thesis.",
             stages: [
                 Stage(title: "Introduction Chapter", position: 0.00, tasks: [
-                    "Lock your topic and get supervisor sign-off",
-                    "Write the problem statement, aim and objectives",
-                    "Draft the scope, significance and expected contribution"]),
+                    "Get your topic signed off",
+                    "Write the problem, aim and objectives"]),
                 Stage(title: "Methodology Chapter", position: 0.05, tasks: [
-                    "Lock your research design and approach",
-                    "Define how you will evaluate success",
+                    "Choose your research approach",
                     "Draft and submit the chapter"]),
                 Stage(title: "Literature Review Chapter", position: 0.28, tasks: [
-                    "Reach 10–15 relevant, recent papers",
                     "Build a literature review matrix",
-                    "Derive and write your research gap"]),
+                    "Write up the research gap"]),
                 Stage(title: "SRS", position: 0.38, tasks: [
-                    "Define functional and non-functional requirements",
-                    "Justify the feature set with evidence",
-                    "Draft a high-level architecture diagram"]),
+                    "List the requirements",
+                    "Draft the architecture diagram"]),
                 Stage(title: "PPRS: Document and Video", position: 0.51, tasks: [
-                    "Compile the PPRS: problem, gap, solution, plan",
-                    "Script and record the video presentation",
-                    "Proofread and submit"], weight: "15%"),
+                    "Write the PPRS document",
+                    "Record the video"], weight: "15%"),
                 Stage(title: "Proof of Concept", position: 0.62, tasks: [
-                    "Build a minimal working piece of the pipeline",
-                    "Test the core idea on a small sample",
-                    "Write up the result, including weak spots"]),
+                    "Build a small working piece",
+                    "Write up what it showed"]),
                 Stage(title: "Design and Prototype", position: 0.74, tasks: [
-                    "Finalise the full architecture",
-                    "Implement a fuller version of the system",
-                    "Document the key design decisions"]),
+                    "Finalise the design",
+                    "Build the fuller prototype"]),
                 Stage(title: "IPD: Document and Demo", position: 0.82, tasks: [
-                    "Prepare a working demo, not just slides",
-                    "Write the IPD report to match the demo",
-                    "Record the demonstration video"], weight: "15%"),
+                    "Write the IPD report",
+                    "Record the demo"], weight: "15%"),
                 Stage(title: "Testing and Evaluation", position: 0.90, tasks: [
-                    "Run the full evaluation with proper metrics",
-                    "Compare against a baseline or ablation",
-                    "Write the limitations honestly"]),
-                Stage(title: "First Version of the Final Thesis Draft", position: 0.95, tasks: [
-                    "Assemble all chapters into one draft",
-                    "Consistency and referencing pass",
-                    "Revise after the supervisor review"]),
+                    "Run the evaluation",
+                    "Write up results and limitations"]),
+                Stage(title: "Thesis Draft", position: 0.95, tasks: [
+                    "Put the chapters into one draft",
+                    "Revise after supervisor review"]),
                 Stage(title: "Final Submission", position: 1.0, tasks: [
-                    "Final formatting, referencing and proofreading",
-                    "Package the source code and test every link",
-                    "Back up in two places, then submit"], weight: "70%"),
+                    "Proofread and check references",
+                    "Package the code, then submit"], weight: "70%"),
             ]),
         ProjectTemplate(
             id: "masters-dissertation",
-            name: "Master's dissertation",
-            summary: "Topic and proposal through methodology, data, analysis and the final write-up.",
+            name: "Dissertation or thesis",
+            summary: "Proposal, literature, research, full draft and submission.",
             stages: [
-                Stage(title: "Topic & Proposal", position: 0.12, tasks: [
-                    "Agree the research question with your supervisor",
-                    "Write the proposal and timeline",
-                    "Submit the proposal form"]),
-                Stage(title: "Literature Review", position: 0.30, tasks: [
-                    "Read and log the core papers",
-                    "Build the literature review matrix",
-                    "Write the review chapter draft"]),
-                Stage(title: "Methodology & Ethics", position: 0.42, tasks: [
-                    "Choose methods and justify them",
-                    "Complete the ethics application",
-                    "Draft the methodology chapter"]),
-                Stage(title: "Data Collection", position: 0.62, tasks: [
-                    "Collect or generate the data",
-                    "Clean and document the dataset",
-                    "Back up the raw data"]),
-                Stage(title: "Analysis & Results", position: 0.78, tasks: [
-                    "Run the analysis",
-                    "Produce figures and tables",
-                    "Write the results chapter"]),
+                Stage(title: "Proposal", position: 0.12, tasks: [
+                    "Agree the research question",
+                    "Submit the proposal"]),
+                Stage(title: "Literature Review", position: 0.32, tasks: [
+                    "Read the core papers",
+                    "Draft the review chapter"]),
+                Stage(title: "Research & Analysis", position: 0.70, tasks: [
+                    "Collect the data",
+                    "Analyse it and write up the results"]),
                 Stage(title: "Full Draft", position: 0.90, tasks: [
-                    "Write discussion and conclusion",
-                    "Full supervisor review round",
-                    "Revise per feedback"]),
+                    "Write the discussion and conclusion",
+                    "Revise after feedback"]),
                 Stage(title: "Final Submission", position: 1.0, tasks: [
-                    "Final proofreading and formatting",
-                    "Check every reference and appendix",
-                    "Submit and keep the receipt"]),
-            ]),
-        ProjectTemplate(
-            id: "phd-year",
-            name: "PhD year plan",
-            summary: "One research year: study design, data, analysis, a paper and the annual review.",
-            stages: [
-                Stage(title: "Literature Update", position: 0.15, tasks: [
-                    "Update the review with the latest papers",
-                    "Refine the research questions"]),
-                Stage(title: "Study Design & Ethics", position: 0.30, tasks: [
-                    "Finalise the study design",
-                    "Obtain ethics approval"]),
-                Stage(title: "Data Collection", position: 0.55, tasks: [
-                    "Run the study or experiments",
-                    "Document procedures and deviations"]),
-                Stage(title: "Analysis", position: 0.70, tasks: [
-                    "Analyse the data",
-                    "Discuss results with supervisors"]),
-                Stage(title: "Paper Draft", position: 0.85, tasks: [
-                    "Draft the paper",
-                    "Circulate to co-authors"]),
-                Stage(title: "Annual Review", position: 1.0, tasks: [
-                    "Write the annual progress report",
-                    "Prepare the review presentation"]),
+                    "Proofread and check references",
+                    "Submit"]),
             ]),
         ProjectTemplate(
             id: "certification",
-            name: "Certification or exam",
-            summary: "Syllabus plan, study blocks, practice exams, revision, exam day.",
+            name: "Exam or certification",
+            summary: "Plan, study, practice papers and exam day.",
             stages: [
-                Stage(title: "Syllabus & Plan", position: 0.10, tasks: [
-                    "List every syllabus topic",
-                    "Book the exam date",
-                    "Plan weekly study blocks"]),
-                Stage(title: "Study Block 1", position: 0.35, tasks: [
-                    "Work through the first half of the topics",
+                Stage(title: "Plan", position: 0.10, tasks: [
+                    "List the topics",
+                    "Book the exam"]),
+                Stage(title: "Study", position: 0.65, tasks: [
+                    "Work through every topic",
                     "Make summary notes"]),
-                Stage(title: "Study Block 2", position: 0.60, tasks: [
-                    "Work through the second half of the topics",
-                    "Make summary notes"]),
-                Stage(title: "Practice Exams", position: 0.80, tasks: [
-                    "Sit two timed practice exams",
-                    "Review every wrong answer"]),
-                Stage(title: "Revision", position: 0.93, tasks: [
-                    "Revise weak topics",
-                    "Final read-through of notes"]),
+                Stage(title: "Practice & Revision", position: 0.93, tasks: [
+                    "Sit two timed practice papers",
+                    "Revise weak topics"]),
                 Stage(title: "Exam Day", position: 1.0, tasks: [
-                    "Check the venue, ID and equipment",
                     "Sit the exam"]),
             ]),
         ProjectTemplate(
             id: "personal-project",
             name: "Personal project",
-            summary: "Scope, plan, build, test, polish, launch. Good for a side project or portfolio piece.",
+            summary: "Plan, build, test and launch.",
             stages: [
-                Stage(title: "Define Scope", position: 0.10, tasks: [
+                Stage(title: "Plan", position: 0.15, tasks: [
                     "Write down what done looks like",
-                    "List what is out of scope"]),
-                Stage(title: "Plan & Design", position: 0.25, tasks: [
-                    "Sketch the design",
                     "Break the work into pieces"]),
-                Stage(title: "Build v1", position: 0.55, tasks: [
-                    "Build the core",
-                    "Keep notes on decisions"]),
-                Stage(title: "Test & Feedback", position: 0.75, tasks: [
+                Stage(title: "Build", position: 0.60, tasks: [
+                    "Build the core"]),
+                Stage(title: "Test & Polish", position: 0.90, tasks: [
                     "Try it end to end",
-                    "Get feedback from two people"]),
-                Stage(title: "Polish", position: 0.90, tasks: [
-                    "Fix what the feedback showed",
-                    "Tidy the rough edges"]),
+                    "Fix what you found"]),
                 Stage(title: "Launch", position: 1.0, tasks: [
-                    "Publish or hand over",
-                    "Write down what you'd do differently"]),
+                    "Publish or hand over"]),
             ]),
         ProjectTemplate(
             id: "blank",
             name: "Start from scratch",
-            summary: "A single placeholder stage. Add your own stages and tasks in the editor.",
+            summary: "One empty stage. Add your own.",
             stages: [
                 Stage(title: "First stage", position: 1.0, tasks: ["First task"]),
             ]),

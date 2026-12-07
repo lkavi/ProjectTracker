@@ -64,13 +64,23 @@ struct PasteDeadlinesView: View {
         Set(draft.filter { !DeadlineListParser.hasOnlyPlaceholderTask($0) }.map(\.id))
     }
 
-    private let example = """
-    Literature review – 17 Oct 2026 – 15%
-    Methodology chapter – 21 Nov 2026
-    • Choose methods
-    • Ethics form
-    Final report – 15 Apr 2027 – 70%
-    """
+    /// Placeholder list with dates counted from today, so it never shows
+    /// deadlines that have already passed.
+    private let example: String = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.dateFormat = "d MMM yyyy"
+        func day(_ weeks: Int) -> String {
+            f.string(from: Calendar.current.date(byAdding: .day, value: weeks * 7, to: Date()) ?? Date())
+        }
+        return """
+        Literature review – \(day(4)) – 15%
+        Methodology chapter – \(day(9))
+        • Choose methods
+        • Ethics form
+        Final report – \(day(26)) – 70%
+        """
+    }()
 
     /// Looks like a project file rather than a deadline list.
     private var looksLikeProjectFile: Bool {

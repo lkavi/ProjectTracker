@@ -28,18 +28,17 @@ struct WidgetSnapshot: Codable, Equatable {
 
     static let sample = WidgetSnapshot(
         projectName: "Research Project",
-        stageTitle: "Literature Review Chapter",
-        stageNumber: 3, stageCount: 11,
+        stageTitle: "Literature Review",
+        stageNumber: 2, stageCount: 7,
         weight: nil,
         deadline: Calendar.current.date(byAdding: .day, value: 12, to: Date()),
         isDone: false,
         tasks: [
-            TaskItem(title: "Reach 10–15 targeted, relevant papers", done: true),
+            TaskItem(title: "Read the key papers", done: true),
             TaskItem(title: "Build a literature review matrix", done: false),
-            TaskItem(title: "Derive and write your research gap", done: false),
-            TaskItem(title: "Send draft to your supervisor", done: false),
+            TaskItem(title: "Write up the research gap", done: false),
         ],
-        notes: "Found 12 papers so far. Building the matrix this week."
+        notes: "Building the matrix this week."
     )
 }
 

@@ -22,7 +22,7 @@ It is deliberately a single-person tool. One person, their stages, their deadlin
 
 ## What it does
 
-- **Templates and a date wizard.** Pick a template (final-year project, master's dissertation, PhD year plan, certification, personal project, or blank), give it a start date and a final deadline, and the stage deadlines are spread to fit.
+- **Templates and a date wizard.** Pick a template (final-year project, dissertation or thesis, exam or certification, personal project, or blank), give it a start date and a final deadline, and the stage deadlines are spread to fit.
 - **Stages with deadlines and weights.** Every stage has a title, an optional deadline, an optional weighting such as "15%", and a checklist of tasks. A stage is done when every task is ticked. Add, rename, reorder and delete stages and tasks in the built-in editor.
 - **Status at a glance.** Each stage is *done*, *in progress*, *overdue* or *upcoming*, computed from the deadline and your personal buffer.
 - **Next-up spotlight and urgent banner.** The first unfinished stage is pinned at the top with its checklist. Anything due within three days gets a red banner.
