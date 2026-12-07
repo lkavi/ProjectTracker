@@ -10,18 +10,24 @@ struct StageQuickAddTask: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        TextField("Add a task", text: $text)
-            .font(.subheadline)
-            .textFieldStyle(.plain)
-            .focused($focused)
-            #if os(iOS)
-            .submitLabel(.next)
-            #endif
-            .onSubmit(add)
-            // Lines the text up with the task titles above the checkboxes.
-            .padding(.leading, checklistIndent)
-            .accessibilityLabel("Add a task to \(stage.title)")
-            .accessibilityIdentifier("quick-add-task-field")
+        HStack(spacing: 0) {
+            // Sits where the checkboxes are, so the field lines up with the task titles.
+            Image(systemName: "plus")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .frame(width: checklistIndent, alignment: .leading)
+                .accessibilityHidden(true)
+            TextField("Add a task", text: $text)
+                .font(.subheadline)
+                .textFieldStyle(.plain)
+                .focused($focused)
+                #if os(iOS)
+                .submitLabel(.next)
+                #endif
+                .onSubmit(add)
+                .accessibilityLabel("Add a task to \(stage.title)")
+                .accessibilityIdentifier("quick-add-task-field")
+        }
     }
 
     private var checklistIndent: CGFloat {

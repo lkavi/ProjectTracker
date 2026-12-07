@@ -34,6 +34,8 @@ struct ProgressReport {
     let gradeTarget: Double?
     /// Weighted grade so far, 0...100. Filled in by the grade maths; drawn only when set.
     var overallGrade: Double? = nil
+    /// Points scored out of the points marked so far, of 100: "27.4 / 40".
+    var gradeScore: String? = nil
 
     init(project: Project, records: ProjectRecords, daysEarly: Int, today: Date = Date()) {
         projectName = project.definition.name
@@ -69,7 +71,9 @@ struct ProgressReport {
             nextStageStatus = nil
         }
 
-        overallGrade = GradeMath.summary(for: project, records: records)?.averageSoFar
+        let grades = GradeMath.summary(for: project, records: records)
+        overallGrade = grades?.averageSoFar
+        gradeScore = grades?.scoreText
     }
 
     var allDone: Bool { totalCount > 0 && doneCount == totalCount }
@@ -255,8 +259,8 @@ enum ProgressReportPDF {
         if let topic = report.topic { lines.append((topic, .body, 4)) }
         lines.append(("Progress report, \(report.generatedAt.formatted(date: .long, time: .omitted))", .secondary, 14))
         lines.append((report.summaryLine, .bodyStrong, 4))
-        if let grade = report.overallGrade {
-            lines.append(("Overall grade so far: \(ProgressReport.percentText(grade))", .body, 4))
+        if let score = report.gradeScore {
+            lines.append(("Scored so far: \(score), out of 100", .body, 4))
         }
         if let target = report.gradeTarget {
             lines.append(("Aiming for: \(ProgressReport.percentText(target))", .body, 4))

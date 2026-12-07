@@ -45,19 +45,14 @@ struct GradesView: View {
     private func form(_ summary: GradeMath.Summary) -> some View {
         Form {
             Section("Overall") {
-                LabeledContent("Average so far") {
-                    Text(summary.averageSoFar.map { GradeMath.format($0) } ?? "No marks yet")
+                LabeledContent("Scored so far") {
+                    Text(summary.scoreText ?? "No marks yet")
                         .monospacedDigit()
+                        .accessibilityLabel(summary.scoreSpoken ?? "No marks yet")
                 }
-                LabeledContent("Weight marked") {
-                    Text("\(GradeMath.format(summary.markedShare)) of the total")
+                LabeledContent("Still to be marked") {
+                    Text("\(GradeMath.points(summary.remainingShare)) of 100")
                         .monospacedDigit()
-                }
-                if summary.hasMarks {
-                    LabeledContent("Secured so far") {
-                        Text(GradeMath.format(summary.secured))
-                            .monospacedDigit()
-                    }
                 }
                 Text(summary.sentence)
                     .fixedSize(horizontal: false, vertical: true)

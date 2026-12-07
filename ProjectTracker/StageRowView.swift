@@ -13,6 +13,10 @@ struct StageRowView: View {
     @Binding var isExpanded: Bool
     var onEdit: (() -> Void)? = nil
 
+    /// Set from the More menu; the rows below pick these up and open their editors.
+    @State private var markRequested = false
+    @State private var wordTargetRequested = false
+
     private var status: StageStatus { stage.status(done: isDone, daysEarly: bufferDays) }
 
     private var records: ProjectRecords { model.activeRecords }
@@ -102,14 +106,7 @@ struct StageRowView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
-                if let onEdit {
-                    Button { onEdit() } label: {
-                        Label("Edit", systemImage: "pencil")
-                            .font(.caption.weight(.semibold))
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityIdentifier("edit-stage-button")
-                }
+                moreMenu
             }
 
             VStack(alignment: .leading, spacing: 6) {
@@ -129,15 +126,59 @@ struct StageRowView: View {
             }
             .padding(.top, 2)
 
-            // Each of these shows nothing until it has something to show or
-            // the stage is one it applies to.
             StageQuickAddTask(stage: stage)
-            StageGradeRow(stage: stage)
-            StageWritingRow(stage: stage)
+
+            // Each of these shows nothing until it holds something. They are
+            // started from the More menu, so an untouched stage stays short.
+            StageGradeRow(stage: stage, editRequested: $markRequested)
+            StageWritingRow(stage: stage, targetRequested: $wordTargetRequested)
             StageFeedbackRow(stage: stage)
 
             StageNotesView(stageKey: stage.id.uuidString)
         }
+    }
+
+    /// Everything you can add to or change about the stage, in one place.
+    private var moreMenu: some View {
+        Menu {
+            if let onEdit {
+                Button { onEdit() } label: { Label("Edit Stage…", systemImage: "pencil") }
+                    .accessibilityIdentifier("edit-stage-button")
+            }
+            Section {
+                if GradeMath.weight(from: stage.weight) != nil {
+                    Button { markRequested = true } label: {
+                        Label(records.mark(for: stage.id) == nil ? "Add Mark" : "Edit Mark", systemImage: "percent")
+                    }
+                    .accessibilityIdentifier("add-mark-button")
+                }
+                if (records.wordTarget(for: stage.id) ?? 0) <= 0 {
+                    Button { wordTargetRequested = true } label: {
+                        Label("Set Word Target", systemImage: "text.word.spacing")
+                    }
+                    .accessibilityIdentifier("set-word-target-button")
+                }
+                if records.feedbackRounds(for: stage.id).isEmpty {
+                    Button {
+                        let stageID = stage.id
+                        model.mutateActiveRecords { $0.feedback.append(FeedbackRound(stageID: stageID, sentAt: Date())) }
+                    } label: {
+                        Label("Sent for Feedback", systemImage: "paperplane")
+                    }
+                    .accessibilityIdentifier("log-feedback-button")
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(.body)
+                .frame(minWidth: 28, minHeight: 28)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel("More for \(stage.title)")
+        .accessibilityIdentifier("stage-more-menu")
     }
 
     private func formatted(_ date: Date) -> String {

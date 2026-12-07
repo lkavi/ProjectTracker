@@ -7,6 +7,8 @@ import SwiftUI
 struct StageWritingRow: View {
     @Environment(ProjectsModel.self) private var model
     let stage: ProjectStage
+    /// Set by the card's More menu to open the target sheet.
+    @Binding var targetRequested: Bool
 
     private enum Sheet: String, Identifiable {
         case setTarget, logWords, log
@@ -23,12 +25,12 @@ struct StageWritingRow: View {
         Group {
             if let target, target > 0 {
                 filled(target: target, entries: records.wordEntries(for: stage.id))
-            } else {
-                Button("Set word target") { sheet = .setTarget }
-                    .font(.caption)
-                    .buttonStyle(.borderless)
-                    .accessibilityIdentifier("set-word-target-button")
             }
+        }
+        .onChange(of: targetRequested) { _, requested in
+            guard requested else { return }
+            targetRequested = false
+            sheet = .setTarget
         }
         .onAppear {
             // Store screenshots: open the writing log of the stage being written.

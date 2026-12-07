@@ -1,10 +1,13 @@
 import SwiftUI
 
-/// Mark entry for a weighted stage, on its card. One line tall: "Add mark",
-/// "Mark 68%" with Edit and Clear, or a small inline field while editing.
+/// The mark of a weighted stage, on its card. Nothing until there is a mark
+/// (adding one starts from the card's More menu); then one line, "Mark 68%"
+/// with the points it earned, which opens a small inline field when tapped.
 struct StageGradeRow: View {
     @Environment(ProjectsModel.self) private var model
     let stage: ProjectStage
+    /// Set by the card's More menu to open the field.
+    @Binding var editRequested: Bool
 
     @State private var editing = false
     @State private var text = ""
@@ -15,32 +18,39 @@ struct StageGradeRow: View {
     private var parsed: Double? { GradeMath.percent(from: text) }
 
     var body: some View {
-        if weight != nil {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                if editing {
-                    editor
-                } else if let mark {
-                    Text("Mark \(GradeMath.format(mark))")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
+        Group {
+            if let weight, editing || mark != nil {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    if editing {
+                        editor
+                    } else if let mark {
+                        Button { startEditing() } label: {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text("Mark \(GradeMath.format(mark))")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.primary)
+                                Text("\(GradeMath.points(weight * mark / 100)) of \(GradeMath.points(weight)) points")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Edits the mark")
                         .accessibilityIdentifier("stage-mark-label")
-                    Button("Edit") { startEditing() }
-                        .accessibilityLabel("Edit mark")
-                        .accessibilityIdentifier("edit-mark-button")
-                    Button("Clear") {
-                        model.mutateActiveRecords { $0.setMark(nil, for: stage.id) }
                     }
-                    .accessibilityLabel("Clear mark")
-                    .accessibilityIdentifier("clear-mark-button")
-                } else {
-                    Button("Add mark") { startEditing() }
-                        .accessibilityIdentifier("add-mark-button")
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.borderless)
+                .lineLimit(1)
+                .padding(.top, 2)
             }
-            .font(.caption.weight(.semibold))
-            .buttonStyle(.borderless)
-            .lineLimit(1)
+        }
+        .onChange(of: editRequested) { _, requested in
+            guard requested else { return }
+            editRequested = false
+            startEditing()
         }
     }
 
@@ -72,6 +82,14 @@ struct StageGradeRow: View {
             Button("Cancel") { editing = false }
                 .keyboardShortcut(.cancelAction)
                 .accessibilityIdentifier("cancel-mark-button")
+            if mark != nil {
+                Button("Remove", role: .destructive) {
+                    model.mutateActiveRecords { $0.setMark(nil, for: stage.id) }
+                    editing = false
+                }
+                .accessibilityLabel("Remove mark")
+                .accessibilityIdentifier("clear-mark-button")
+            }
         }
     }
 

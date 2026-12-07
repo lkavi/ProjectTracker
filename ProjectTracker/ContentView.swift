@@ -739,9 +739,20 @@ struct ContentView: View {
                 Label("Edit Stages", systemImage: "list.bullet")
             }
             Spacer()
-            Button("Reset Progress", role: .destructive) { showResetConfirm = true }
-            Button("Collapse All") { expandedStages = [] }
-            Button("Expand All") { expandedStages = Set(active?.definition.stages.map(\.id) ?? []) }
+            Menu {
+                Button { expandedStages = Set(active?.definition.stages.map(\.id) ?? []) } label: {
+                    Label("Expand All", systemImage: "chevron.down.circle")
+                }
+                Button { expandedStages = [] } label: {
+                    Label("Collapse All", systemImage: "chevron.up.circle")
+                }
+                Divider()
+                Button("Reset Progress…", role: .destructive) { showResetConfirm = true }
+            } label: {
+                Label("More", systemImage: "ellipsis.circle")
+            }
+            .fixedSize()
+            .accessibilityIdentifier("more-menu")
         }
         .font(.callout)
         .controlSize(.large)

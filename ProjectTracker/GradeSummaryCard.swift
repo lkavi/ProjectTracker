@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Running weighted grade for the project, shown under the next-up card on the Stages tab.
-/// Shows nothing unless at least one stage has a weight that can be read.
+/// Points scored so far out of the points marked, shown under the next-up card
+/// on the Stages tab. Shows nothing until at least one stage has a mark.
 struct GradeSummaryCard: View {
     @Environment(ProjectsModel.self) private var model
     let project: Project
@@ -12,7 +12,7 @@ struct GradeSummaryCard: View {
     }
 
     var body: some View {
-        if let summary {
+        if let summary, summary.hasMarks {
             Button { showGrades = true } label: {
                 content(summary)
             }
@@ -30,9 +30,9 @@ struct GradeSummaryCard: View {
     }
 
     private func content(_ summary: GradeMath.Summary) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Grades")
+                Text("Grade")
                     .font(.appLabel)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 8)
@@ -42,49 +42,28 @@ struct GradeSummaryCard: View {
                     .accessibilityHidden(true)
             }
 
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 16) { figures(summary) }
-                VStack(alignment: .leading, spacing: 4) { figures(summary) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(summary.scoreText ?? "")
+                    .font(.title2.weight(.semibold).monospacedDigit())
+                    .accessibilityLabel(summary.scoreSpoken ?? "")
+                Text("scored so far, out of 100")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
 
-            Text(summary.sentence)
-                .font(.subheadline)
-                .foregroundStyle(.primary)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
+            ProgressView(value: min(summary.secured, 100), total: 100)
+                .accessibilityHidden(true)
 
-            if summary.isRelative {
-                Text("Worked out of \(GradeMath.format(summary.totalWeight)) because the weights don't add up to 100%.")
-                    .font(.caption)
+            if summary.target != nil {
+                Text(summary.sentence)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
-    }
-
-    @ViewBuilder
-    private func figures(_ summary: GradeMath.Summary) -> some View {
-        if let average = summary.averageSoFar {
-            figure(GradeMath.format(average), "so far")
-        } else {
-            figure("No marks", "yet")
-        }
-        figure(GradeMath.format(summary.markedShare), "of the weight marked")
-        if let target = summary.target {
-            figure(GradeMath.format(target), "target")
-        }
-    }
-
-    private func figure(_ value: String, _ caption: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(value)
-                .font(.title3.weight(.semibold).monospacedDigit())
-            Text(caption)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
     }
 }

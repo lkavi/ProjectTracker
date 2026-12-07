@@ -24,18 +24,16 @@ struct StageNotesView: View {
         VStack(alignment: .leading, spacing: 14) {
             Divider().padding(.vertical, 2)
 
-            sectionLabel("NOTES")
+            sectionLabel("Notes")
             notesEditor
 
-            sectionLabel("DRAFT PDFs")
-            ForEach(drafts) { file in fileRow(file: file, isFinal: false) }
-            addFileButton("Add Draft PDF", isFinal: false)
-
-            sectionLabel("FINAL SUBMISSION PDF")
-            ForEach(finals) { file in fileRow(file: file, isFinal: true) }
-            if finals.isEmpty {
-                addFileButton("Add Final PDF", isFinal: true)
+            HStack(alignment: .firstTextBaseline) {
+                sectionLabel("PDFs")
+                Spacer(minLength: 8)
+                addFileMenu
             }
+            ForEach(finals) { file in fileRow(file: file, isFinal: true) }
+            ForEach(drafts) { file in fileRow(file: file, isFinal: false) }
         }
         .padding(.top, 6)
         .onAppear { reloadFromCloud() }
@@ -121,6 +119,12 @@ struct StageNotesView: View {
                 .textFieldStyle(.plain)
                 .font(.callout)
 
+            if isFinal {
+                Text("Final")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.green)
+            }
+
             Spacer()
 
             openFileControl(file: file)
@@ -154,13 +158,23 @@ struct StageNotesView: View {
         #endif
     }
 
-    private func addFileButton(_ label: String, isFinal: Bool) -> some View {
-        Button { pickPDF(isFinal: isFinal) } label: {
-            Label(label, systemImage: "plus")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+    /// One Add control for both kinds of PDF. The final submission is
+    /// offered only while the stage has none.
+    private var addFileMenu: some View {
+        Menu {
+            Button { pickPDF(isFinal: false) } label: { Label("Draft PDF", systemImage: "doc.text") }
+            if finals.isEmpty {
+                Button { pickPDF(isFinal: true) } label: { Label("Final Submission PDF", systemImage: "doc.text.fill") }
+            }
+        } label: {
+            Label("Add", systemImage: "plus")
+                .font(.caption.weight(.semibold))
         }
-        .buttonStyle(.borderless)
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel("Add a PDF")
+        .accessibilityIdentifier("add-pdf-menu")
     }
 
     private func sectionLabel(_ text: String) -> some View {

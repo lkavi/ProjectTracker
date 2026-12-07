@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Feedback and revision rounds for a stage, on its card.
 ///
-/// One line for the latest round plus one button for its next step. Editing
+/// Nothing until a round exists (the first one starts from the card's More
+/// menu); then one line for the latest round plus one button for its next step. Editing
 /// dates and notes happens in `FeedbackRoundsView`.
 struct StageFeedbackRow: View {
     @Environment(ProjectsModel.self) private var model
@@ -15,12 +16,6 @@ struct StageFeedbackRow: View {
         Group {
             if let latest = rounds.last {
                 filled(rounds: rounds, latest: latest)
-            } else {
-                Button("Log feedback round") { startRound() }
-                    .font(.caption)
-                    .buttonStyle(.borderless)
-                    .accessibilityHint("Records that you sent this stage for feedback today")
-                    .accessibilityIdentifier("log-feedback-button")
             }
         }
         .sheet(isPresented: $showRounds) {

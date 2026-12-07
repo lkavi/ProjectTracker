@@ -36,8 +36,8 @@ struct ProgressCardView: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(ink)
                     Spacer()
-                    if let grade = report.overallGrade {
-                        Text("Grade so far \(ProgressReport.percentText(grade))")
+                    if let score = report.gradeScore {
+                        Text("Scored \(score)")
                             .font(.system(size: 15, weight: .medium))
                             .foregroundStyle(ink)
                     }

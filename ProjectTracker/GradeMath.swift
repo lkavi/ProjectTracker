@@ -44,6 +44,12 @@ enum GradeMath {
         return rounded.formatted(.number.precision(.fractionLength(0...1))) + "%"
     }
 
+    /// Points out of 100 without a percent sign: "27.4" or "40".
+    static func points(_ value: Double) -> String {
+        let rounded = (value * 10).rounded() / 10
+        return rounded.formatted(.number.precision(.fractionLength(0...1)))
+    }
+
     /// One weighted stage with its mark, if any.
     struct Item: Equatable {
         let stage: ProjectStage
@@ -96,6 +102,19 @@ enum GradeMath {
         /// Overall grade if every unmarked stage scored 100.
         var bestPossible: Double {
             totalWeight > 0 ? (earned + remainingWeight) / totalWeight * 100 : 0
+        }
+
+        /// Points scored out of the points marked so far, with the whole
+        /// project counted as 100: "27.4 / 40". Nil before any mark.
+        var scoreText: String? {
+            guard hasMarks else { return nil }
+            return "\(GradeMath.points(secured)) / \(GradeMath.points(markedShare))"
+        }
+
+        /// The same for reading aloud: "27.4 out of 40".
+        var scoreSpoken: String? {
+            guard hasMarks else { return nil }
+            return "\(GradeMath.points(secured)) out of \(GradeMath.points(markedShare))"
         }
 
         var outcome: Outcome {

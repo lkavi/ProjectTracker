@@ -197,7 +197,10 @@ final class ProjectTrackerUITests: XCTestCase {
     func testEditingAStageFromItsCard() {
         createProject(named: "Thesis")
 
-        // The current stage's card starts expanded, so its Edit button is on screen.
+        // The current stage's card starts expanded; Edit is in its More menu.
+        let more = app.buttons["stage-more-menu"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "more menu")
+        more.tap()
         let edit = app.buttons["edit-stage-button"].firstMatch
         XCTAssertTrue(edit.waitForExistence(timeout: 5), "edit button")
         edit.tap()
