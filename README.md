@@ -157,7 +157,7 @@ ProjectTrackerTests/            Unit tests (Swift Testing)
 ProjectTrackerUITests/          XCUITest flows: first project, stage completion, relaunch, reset, settings, library
 Config/                         Shared.xcconfig and Local.xcconfig.example (Team ID lives in the ignored Local.xcconfig)
 Tools/generate_icon.swift       Script that renders the app icon PNGs
-Tools/generate_poster.swift     Script that turns a capture into an App Store poster (headline plus framed screen)
+Tools/generate_poster.swift, generate_social_poster.swift  Scripts that turn a capture into an App Store poster
 Tools/make_sample_data.py       Sample data for screenshots, with dates relative to today
 docs/                           README screenshots, App Store listing copy, publishing guide and store screenshots
 ```

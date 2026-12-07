@@ -154,23 +154,20 @@ Paste this into App Review Information → Notes. It is also the reply to a Guid
 
 ### Version 1.3: posters
 
-Poster-style images (headline, subline and the real app in a frame), made from captures of the app on sample data. Files are in [`screenshots/1.3/`](screenshots/1.3/). Regenerate with `Tools/make_sample_data.py` (data), the `--scene=` and `--open-tab=` launch hooks in `UITestSupport.swift` (captures) and `Tools/generate_poster.swift` (posters).
+Bold poster-style images: a tag, a heavy headline with one highlighted phrase, the real app window tilted off the edge, and a zoomed call-out of the part that matters. Made from captures of the app on sample data. Files are in [`screenshots/1.3/`](screenshots/1.3/). Regenerate with `Tools/make_sample_data.py` (data), the `--scene=`, `--open-tab=` and `--open-paste=` launch hooks in `UITestSupport.swift` (captures) and `Tools/generate_social_poster.swift` (posters).
 
-| Device slot | Size | Files |
+| Mac, 2880 × 1800 | Tag | Headline |
 |---|---|---|
-| Mac | 2880 × 1800 | `1.3/mac/01-stages.png` to `09-stage-detail.png` |
+| `1.3/mac/01-plan.png` | For students and researchers | Your dissertation, one clear plan. |
+| `1.3/mac/02-grades.png` | Grades | Know the mark you need. |
+| `1.3/mac/03-paste.png` | Set up in seconds | Paste the handbook. Get your stages. |
+| `1.3/mac/04-overview.png` | This week | Every deadline, one timeline. |
+| `1.3/mac/05-writing.png` | Word count | Hit your word count. |
+| `1.3/mac/06-meetings.png` | Supervisor meetings | Meetings that become tasks. |
+| `1.3/mac/07-share.png` | Share | Supervisor asking? Send a picture. |
+| `1.3/mac/08-library.png` | Library | Your reading, sorted. |
 
-| File | Headline |
-|---|---|
-| `01-stages` | Every deadline, one clear plan |
-| `02-grades` | Know the mark you need |
-| `03-overview` | This week across every project |
-| `04-writing` | Hit your word count |
-| `05-meetings` | Meetings that turn into tasks |
-| `06-library` | Your reading, organised |
-| `07-share` | Share progress in one tap |
-| `08-submissions` | Track every submission |
-| `09-stage-detail` | Feedback rounds, notes and drafts |
+iPhone and iPad posters in this style are still to be made: they need simulator captures.
 
 ### Earlier versions: plain captures
 
