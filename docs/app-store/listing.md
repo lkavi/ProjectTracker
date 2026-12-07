@@ -167,7 +167,15 @@ Bold poster-style images: a tag, a heavy headline with one highlighted phrase, t
 | `1.3/mac/07-share.png` | Share | Supervisor asking? Send a picture. |
 | `1.3/mac/08-library.png` | Library | Your reading, sorted. |
 
-iPhone and iPad posters in this style are still to be made: they need simulator captures.
+The same eight posters, with the same file names, exist for each slot:
+
+| Slot | Size | Folder |
+|---|---|---|
+| iPhone 6.9" | 1320 × 2868 | `1.3/iphone-6.9/` |
+| iPad 13" | 2064 × 2752 | `1.3/ipad-13/` |
+| Mac | 2880 × 1800 | `1.3/mac/` |
+
+App Store Connect scales the 6.9" iPhone set and the 13" iPad set down for the smaller devices.
 
 ### Earlier versions: plain captures
 

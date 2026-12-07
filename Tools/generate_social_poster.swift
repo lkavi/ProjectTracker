@@ -1,4 +1,5 @@
-// Renders a bold, social-style App Store poster for the Mac slot (2880 × 1800):
+// Renders a bold, social-style App Store poster. The size follows the capture:
+// iPhone 1320 × 2868, iPad 2064 × 2752, Mac 2880 × 1800. Each has
 // a tag, a heavy headline with one highlighted phrase, a tilted app window that
 // bleeds off the edge, and an optional zoomed call-out of one part of the screen.
 //
@@ -34,7 +35,29 @@ let themes: [String: Theme] = [
 let theme = themes[themeName] ?? themes["indigo"]!
 let ink = themeName == "sun" ? rgb(26, 20, 16) : NSColor.white
 
-let W: CGFloat = 2880, H: CGFloat = 1800
+struct Layout {
+    var W: CGFloat, H: CGFloat, left: CGFloat, top: CGFloat
+    var headSize: CGFloat, headLimit: CGFloat, subSize: CGFloat, subWidth: CGFloat
+    var device: NSRect, radius: CGFloat, bezel: CGFloat, angle: CGFloat
+    var cardX: CGFloat, cardWidth: CGFloat, cardBottom: CGFloat, wordmark: Bool
+}
+let pixels = capture.representations.first.map { CGFloat($0.pixelsWide) } ?? capture.size.width
+let aspect = capture.size.height / capture.size.width
+let L: Layout
+if pixels == 1320 || (aspect > 2 && pixels < 1500) {
+    L = Layout(W: 1320, H: 2868, left: 90, top: 150, headSize: 128, headLimit: 1140, subSize: 50, subWidth: 1140,
+               device: NSRect(x: 210, y: 880, width: 1000, height: 1000 * aspect), radius: 112, bezel: 20, angle: -0.035,
+               cardX: 60, cardWidth: 1060, cardBottom: 330, wordmark: false)
+} else if aspect > 1 {
+    L = Layout(W: 2064, H: 2752, left: 130, top: 150, headSize: 150, headLimit: 1800, subSize: 60, subWidth: 1700,
+               device: NSRect(x: 270, y: 900, width: 1640, height: 1640 * aspect), radius: 70, bezel: 26, angle: -0.03,
+               cardX: 100, cardWidth: 1500, cardBottom: 300, wordmark: false)
+} else {
+    L = Layout(W: 2880, H: 1800, left: 170, top: 190, headSize: 146, headLimit: 1150, subSize: 58, subWidth: 1050,
+               device: NSRect(x: 1390, y: 250, width: 1900, height: 1900 * aspect), radius: 34, bezel: 0, angle: -0.05,
+               cardX: 980, cardWidth: 1180, cardBottom: 150, wordmark: true)
+}
+let W = L.W, H = L.H
 let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(W), pixelsHigh: Int(H), bitsPerSample: 8,
                            samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
                            bytesPerRow: 0, bitsPerPixel: 0)!
@@ -63,8 +86,8 @@ func font(_ size: CGFloat, _ weight: NSFont.Weight) -> NSFont {
     return system
 }
 
-let left: CGFloat = 170
-var y: CGFloat = 190
+let left = L.left
+var y = L.top
 
 // Tag pill.
 if !tag.isEmpty {
@@ -81,8 +104,8 @@ if !tag.isEmpty {
 
 // Headline, with *highlighted* runs drawn on an accent block.
 // The headline shrinks until its widest line clears the app window.
-var headSize: CGFloat = 146
-let headLimit: CGFloat = 1150
+var headSize = L.headSize
+let headLimit = L.headLimit
 func lineWidth(_ line: String, _ size: CGFloat) -> CGFloat {
     let plain = line.replacingOccurrences(of: "*", with: "")
     return NSAttributedString(string: plain, attributes: [.font: font(size, .black), .kern: -4]).size().width
@@ -121,24 +144,31 @@ y += 60
 if !subline.isEmpty {
     let style = NSMutableParagraphStyle(); style.lineSpacing = 10
     let text = NSAttributedString(string: subline, attributes: [
-        .font: font(58, .medium), .foregroundColor: ink.withAlphaComponent(0.82), .paragraphStyle: style,
+        .font: font(L.subSize, .medium), .foregroundColor: ink.withAlphaComponent(0.82), .paragraphStyle: style,
     ])
-    text.draw(with: NSRect(x: left, y: y, width: 1050, height: 400), options: [.usesLineFragmentOrigin])
+    text.draw(with: NSRect(x: left, y: y, width: L.subWidth, height: 400), options: [.usesLineFragmentOrigin])
 }
 
 // Wordmark.
-NSAttributedString(string: "Project Tracker", attributes: [
-    .font: font(44, .bold), .foregroundColor: ink.withAlphaComponent(0.7),
-]).draw(at: NSPoint(x: left, y: H - 150))
+if L.wordmark {
+    NSAttributedString(string: "Project Tracker", attributes: [
+        .font: font(44, .bold), .foregroundColor: ink.withAlphaComponent(0.7),
+    ]).draw(at: NSPoint(x: left, y: H - 150))
+}
 
 // The app window: tilted, large, bleeding off the right and bottom edges.
-func drawCard(_ image: NSImage, from source: NSRect?, in rect: NSRect, radius: CGFloat, angle: CGFloat, border: CGFloat) {
+func drawCard(_ image: NSImage, from source: NSRect?, in rect: NSRect, radius: CGFloat, angle: CGFloat, border: CGFloat, bezel: CGFloat = 0) {
     cg.saveGState()
     cg.translateBy(x: rect.midX, y: rect.midY); cg.rotate(by: angle); cg.translateBy(x: -rect.midX, y: -rect.midY)
     let path = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
     cg.saveGState()
     cg.setShadow(offset: CGSize(width: 0, height: -50), blur: 120, color: NSColor.black.withAlphaComponent(0.45).cgColor)
-    NSColor.white.setFill(); path.fill()
+    if bezel > 0 {
+        NSColor(white: 0.07, alpha: 1).setFill()
+        NSBezierPath(roundedRect: rect.insetBy(dx: -bezel, dy: -bezel), xRadius: radius + bezel, yRadius: radius + bezel).fill()
+    } else {
+        NSColor.white.setFill(); path.fill()
+    }
     cg.restoreGState()
     cg.saveGState()
     path.addClip()
@@ -152,10 +182,7 @@ func drawCard(_ image: NSImage, from source: NSRect?, in rect: NSRect, radius: C
     cg.restoreGState()
 }
 
-let windowWidth: CGFloat = 1900
-let windowHeight = windowWidth * capture.size.height / capture.size.width
-let windowRect = NSRect(x: 1390, y: 250, width: windowWidth, height: windowHeight)
-drawCard(capture, from: nil, in: windowRect, radius: 34, angle: -0.05, border: 0)
+drawCard(capture, from: nil, in: L.device, radius: L.radius, angle: L.angle, border: 0, bezel: L.bezel)
 
 // Zoomed call-out of one part of the screen, overlapping the window.
 if let zoom, zoom.count == 4 {
@@ -163,9 +190,9 @@ if let zoom, zoom.count == 4 {
     let source = NSRect(x: zoom[0] * capture.size.width,
                         y: (1 - zoom[1] - zoom[3]) * capture.size.height,
                         width: zoom[2] * capture.size.width, height: zoom[3] * capture.size.height)
-    let cardWidth: CGFloat = 1180
+    let cardWidth = L.cardWidth
     let cardHeight = cardWidth * source.height / source.width
-    let card = NSRect(x: 980, y: H - cardHeight - 150, width: cardWidth, height: cardHeight)
+    let card = NSRect(x: L.cardX, y: H - cardHeight - L.cardBottom, width: cardWidth, height: cardHeight)
     drawCard(capture, from: source, in: card, radius: 44, angle: 0.035, border: 10)
 }
 
