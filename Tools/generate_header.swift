@@ -1,138 +1,173 @@
-// Renders the App Store creative assets from two app screenshots: the icon
-// and headline on the left, phones on the right.
+// Renders the App Store creative assets in the same bold style as the store
+// posters: the icon, name and headline in the middle, a tilted phone on each side.
 //
-//   header  5244 × 2950  product-page header; key content stays in the middle
-//                        band so the wide 3840 × 1646 crop keeps it
+//   header  5244 × 2950  universal asset (product-page header and hero placements)
 //   search  3840 × 2560  search results asset
 //
-//   swift Tools/generate_header.swift header|search <icon.png> <left-screen.png> <right-screen.png> <out.png>
+// The App Store crops these differently on every device, so everything that
+// must stay readable sits inside Apple's art safe area, a small box in the
+// middle (header 1402 × 962 at 1921,660; search 2168 × 1030 at 836,765).
+// The phones are background art and may be cut off.
+//
+//   swift Tools/generate_header.swift header|search <icon.png> <left-screen.png> <right-screen.png> <out.png> [--guides]
+//
+// --guides outlines the safe area, for checking a layout. Never upload that one.
 import AppKit
 
 let args = CommandLine.arguments
-guard args.count == 6, ["header", "search"].contains(args[1]) else {
-    print("usage: generate_header.swift header|search <icon.png> <left-screen.png> <right-screen.png> <out.png>")
+guard args.count >= 6, ["header", "search"].contains(args[1]),
+      let icon = NSImage(contentsOfFile: args[2]),
+      let leftScreen = NSImage(contentsOfFile: args[3]),
+      let rightScreen = NSImage(contentsOfFile: args[4]) else {
+    print("usage: generate_header.swift header|search <icon.png> <left-screen.png> <right-screen.png> <out.png> [--guides]")
     exit(1)
 }
+let showGuides = args.contains("--guides")
 
 struct Layout {
-    var size: NSSize
-    var left: CGFloat, iconSize: CGFloat, iconY: CGFloat
-    var nameSize: CGFloat, nameTop: CGFloat
-    var headlineTop: CGFloat, headlineSize: CGFloat, headlineWidth: CGFloat
-    var bodySize: CGFloat, bodyWidth: CGFloat
-    var glow: NSRect
-    var phones: [(height: CGFloat, center: NSPoint)]
+    var W: CGFloat, H: CGFloat
+    var safe: NSRect                       // top-left origin
+    var iconSize: CGFloat, nameSize: CGFloat
+    var headSize: CGFloat, subSize: CGFloat
+    var phoneWidth: CGFloat
+    var leftCentre: CGPoint, rightCentre: CGPoint
 }
+let L: Layout = args[1] == "header"
+    ? Layout(W: 5244, H: 2950, safe: NSRect(x: 1921, y: 660, width: 1402, height: 962),
+             iconSize: 170, nameSize: 88, headSize: 158, subSize: 54, phoneWidth: 1080,
+             leftCentre: CGPoint(x: 900, y: 1650), rightCentre: CGPoint(x: 4344, y: 1650))
+    : Layout(W: 3840, H: 2560, safe: NSRect(x: 836, y: 765, width: 2168, height: 1030),
+             iconSize: 190, nameSize: 96, headSize: 222, subSize: 74, phoneWidth: 820,
+             leftCentre: CGPoint(x: 250, y: 1480), rightCentre: CGPoint(x: 3590, y: 1480))
+let W = L.W, H = L.H
 
-let layout: Layout = args[1] == "header"
-    ? Layout(size: NSSize(width: 5244, height: 2950),
-             left: 400, iconSize: 400, iconY: 1900, nameSize: 150, nameTop: 2190,
-             headlineTop: 1760, headlineSize: 215, headlineWidth: 2250, bodySize: 100, bodyWidth: 2000,
-             glow: NSRect(x: 2500, y: 200, width: 2700, height: 2550),
-             phones: [(2050, NSPoint(x: 3330, y: 1400)), (2200, NSPoint(x: 4400, y: 1500))])
-    : Layout(size: NSSize(width: 3840, height: 2560),
-             left: 300, iconSize: 320, iconY: 1820, nameSize: 120, nameTop: 2055,
-             headlineTop: 1640, headlineSize: 175, headlineWidth: 1800, bodySize: 84, bodyWidth: 1650,
-             glow: NSRect(x: 1800, y: 150, width: 2200, height: 2250),
-             phones: [(1650, NSPoint(x: 2440, y: 1200)), (1800, NSPoint(x: 3290, y: 1290))])
-
-let W = layout.size.width, H = layout.size.height
-
-func rgb(_ r: Int, _ g: Int, _ b: Int, _ a: CGFloat = 1) -> NSColor {
-    NSColor(srgbRed: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, alpha: a)
+func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> NSColor {
+    NSColor(srgbRed: r / 255, green: g / 255, blue: b / 255, alpha: a)
 }
+let top = rgb(58, 48, 214), bottom = rgb(18, 12, 92), glowColor = rgb(140, 110, 255)
+let accent = rgb(198, 255, 77), accentInk = rgb(16, 20, 40)
 
-func image(_ path: String) -> NSImage {
-    guard let img = NSImage(contentsOfFile: path) else { print("can't read \(path)"); exit(1) }
-    return img
-}
-
-let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(W), pixelsHigh: Int(H),
-                           bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                           colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+// No alpha channel: the App Store rejects images with transparency.
+let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(W), pixelsHigh: Int(H), bitsPerSample: 8,
+                           samplesPerPixel: 3, hasAlpha: false, isPlanar: false, colorSpaceName: .deviceRGB,
+                           bytesPerRow: 0, bitsPerPixel: 32)!
 rep.size = NSSize(width: W, height: H)
-NSGraphicsContext.saveGraphicsState()
-NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+let cg = NSGraphicsContext(bitmapImageRep: rep)!.cgContext
+// Top-left origin from here on.
+cg.translateBy(x: 0, y: H); cg.scaleBy(x: 1, y: -1)
+NSGraphicsContext.current = NSGraphicsContext(cgContext: cg, flipped: true)
 
-// Background: the icon's blue, lighter at the top left.
-NSGradient(starting: rgb(76, 111, 255), ending: rgb(36, 52, 170))!
-    .draw(in: NSRect(x: 0, y: 0, width: W, height: H), angle: -35)
+// Background: diagonal gradient, a glow behind each phone and one behind the text.
+let space = CGColorSpaceCreateDeviceRGB()
+let bg = CGGradient(colorsSpace: space, colors: [top.cgColor, bottom.cgColor] as CFArray, locations: [0, 1])!
+cg.drawLinearGradient(bg, start: .zero, end: CGPoint(x: W * 0.75, y: H),
+                      options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+func glow(_ centre: CGPoint, _ radius: CGFloat, _ alpha: CGFloat) {
+    let g = CGGradient(colorsSpace: space, colors: [glowColor.withAlphaComponent(alpha).cgColor,
+                                                    glowColor.withAlphaComponent(0).cgColor] as CFArray, locations: [0, 1])!
+    cg.drawRadialGradient(g, startCenter: centre, startRadius: 0, endCenter: centre, endRadius: radius, options: [])
+}
+glow(CGPoint(x: W * 0.84, y: H * 0.2), H * 0.62, 0.55)
+glow(CGPoint(x: W * 0.12, y: H * 0.95), H * 0.55, 0.4)
+glow(CGPoint(x: W * 0.5, y: H * 0.42), H * 0.5, 0.22)
 
-// A soft light behind the phones.
-NSGradient(colors: [NSColor(white: 1, alpha: 0.16), NSColor(white: 1, alpha: 0)])!
-    .draw(in: NSBezierPath(ovalIn: layout.glow), relativeCenterPosition: .zero)
-
-// MARK: Left: icon, name, headline
-
-let left = layout.left, iconSize = layout.iconSize
-let icon = image(args[2])
-let iconRect = NSRect(x: left, y: layout.iconY, width: iconSize, height: iconSize)
-NSGraphicsContext.saveGraphicsState()
-NSBezierPath(roundedRect: iconRect, xRadius: iconSize * 0.225, yRadius: iconSize * 0.225).addClip()
-icon.draw(in: iconRect)
-NSGraphicsContext.restoreGraphicsState()
-
-/// Draws text with its top edge at `point.y` and returns its height.
-@discardableResult
-func draw(_ text: String, at point: NSPoint, size: CGFloat, weight: NSFont.Weight,
-          color: NSColor, width: CGFloat = 2200, lineSpacing: CGFloat = 0) -> CGFloat {
-    let style = NSMutableParagraphStyle()
-    style.lineSpacing = lineSpacing
-    let attrs: [NSAttributedString.Key: Any] = [
-        .font: NSFont.systemFont(ofSize: size, weight: weight),
-        .foregroundColor: color,
-        .paragraphStyle: style,
-        .kern: -size * 0.01,
-    ]
-    let s = NSAttributedString(string: text, attributes: attrs)
-    let bounds = s.boundingRect(with: NSSize(width: width, height: 2000), options: [.usesLineFragmentOrigin])
-    s.draw(with: NSRect(x: point.x, y: point.y - bounds.height, width: width, height: bounds.height),
-           options: [.usesLineFragmentOrigin])
-    return bounds.height
+func font(_ size: CGFloat, _ weight: NSFont.Weight) -> NSFont {
+    let system = NSFont.systemFont(ofSize: size, weight: weight)
+    if let rounded = system.fontDescriptor.withDesign(.rounded) { return NSFont(descriptor: rounded, size: size) ?? system }
+    return system
 }
 
-draw("Project Tracker", at: NSPoint(x: left + iconSize * 1.18, y: layout.nameTop), size: layout.nameSize,
-     weight: .semibold, color: NSColor(white: 1, alpha: 0.9))
-var y = layout.headlineTop
-y -= draw("Paste your deadlines.\nGet the whole plan.", at: NSPoint(x: left, y: y), size: layout.headlineSize,
-          weight: .bold, color: .white, width: layout.headlineWidth, lineSpacing: 6)
-y -= layout.bodySize * 0.9
-draw("Apple Intelligence turns your course email into stages, dates and tasks, privately on your device.",
-     at: NSPoint(x: left, y: y), size: layout.bodySize, weight: .regular,
-     color: NSColor(white: 1, alpha: 0.82), width: layout.bodyWidth, lineSpacing: layout.bodySize * 0.16)
+// MARK: Phones, behind the text
 
-// MARK: Right: two phones
+func phone(_ screen: NSImage, centre: CGPoint, angle: CGFloat) {
+    let width = L.phoneWidth
+    let height = width * screen.size.height / screen.size.width
+    let rect = NSRect(x: centre.x - width / 2, y: centre.y - height / 2, width: width, height: height)
+    let radius = width * 0.125, bezel = width * 0.022
+    cg.saveGState()
+    cg.translateBy(x: rect.midX, y: rect.midY); cg.rotate(by: angle); cg.translateBy(x: -rect.midX, y: -rect.midY)
+    cg.saveGState()
+    cg.setShadow(offset: CGSize(width: 0, height: -width * 0.05), blur: width * 0.13,
+                 color: NSColor.black.withAlphaComponent(0.45).cgColor)
+    NSColor(white: 0.07, alpha: 1).setFill()
+    NSBezierPath(roundedRect: rect.insetBy(dx: -bezel, dy: -bezel), xRadius: radius + bezel, yRadius: radius + bezel).fill()
+    cg.restoreGState()
+    NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).addClip()
+    screen.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
+                hints: [.interpolation: NSImageInterpolation.high])
+    cg.restoreGState()
+}
+phone(leftScreen, centre: L.leftCentre, angle: -0.07)
+phone(rightScreen, centre: L.rightCentre, angle: 0.07)
 
-func phone(_ path: String, height: CGFloat, center: NSPoint) {
-    let screen = image(path)
-    let aspect = screen.size.width / screen.size.height
-    let bezel: CGFloat = height * 0.018
-    let screenRect = NSRect(x: center.x - height * aspect / 2, y: center.y - height / 2,
-                            width: height * aspect, height: height)
-    let bodyRect = screenRect.insetBy(dx: -bezel, dy: -bezel)
-    let radius = height * 0.072
+// MARK: Text block, centred in the safe area
 
-    NSGraphicsContext.saveGraphicsState()
-    let shadow = NSShadow()
-    shadow.shadowColor = NSColor(white: 0, alpha: 0.35)
-    shadow.shadowBlurRadius = height * 0.058
-    shadow.shadowOffset = NSSize(width: 0, height: -height * 0.024)
-    shadow.set()
-    rgb(16, 18, 28).setFill()
-    NSBezierPath(roundedRect: bodyRect, xRadius: radius + bezel, yRadius: radius + bezel).fill()
-    NSGraphicsContext.restoreGraphicsState()
+let headline = ["Your dissertation,", "*one clear plan.*"]
+let subline = "Stages, deadlines, grades and meetings in one place."
+let name = NSAttributedString(string: "Project Tracker", attributes: [
+    .font: font(L.nameSize, .bold), .foregroundColor: NSColor.white,
+])
+let headFont = font(L.headSize, .black)
+func plain(_ line: String) -> String { line.replacingOccurrences(of: "*", with: "") }
+func headText(_ line: String) -> NSAttributedString {
+    NSAttributedString(string: plain(line), attributes: [
+        .font: headFont, .kern: -L.headSize * 0.03,
+        .foregroundColor: line.contains("*") ? accentInk : NSColor.white,
+    ])
+}
+let sub = NSAttributedString(string: subline, attributes: [
+    .font: font(L.subSize, .medium), .foregroundColor: NSColor.white.withAlphaComponent(0.85),
+])
 
-    NSGraphicsContext.saveGraphicsState()
-    NSBezierPath(roundedRect: screenRect, xRadius: radius, yRadius: radius).addClip()
-    screen.draw(in: screenRect)
-    NSGraphicsContext.restoreGraphicsState()
+let iconGap = L.iconSize * 0.2
+let rowHeight = L.iconSize
+let lineStep = L.headSize * 1.1
+let gapAfterRow = L.headSize * 0.42, gapAfterHead = L.headSize * 0.42
+let blockHeight = rowHeight + gapAfterRow + lineStep * CGFloat(headline.count) + gapAfterHead + sub.size().height
+var y = L.safe.midY - blockHeight / 2
+let midX = L.safe.midX
+
+// Icon and name on one row.
+let rowWidth = L.iconSize + iconGap + name.size().width
+let iconRect = NSRect(x: midX - rowWidth / 2, y: y, width: L.iconSize, height: L.iconSize)
+cg.saveGState()
+cg.setShadow(offset: CGSize(width: 0, height: -10), blur: 40, color: NSColor.black.withAlphaComponent(0.3).cgColor)
+NSColor.white.setFill()
+NSBezierPath(roundedRect: iconRect, xRadius: L.iconSize * 0.225, yRadius: L.iconSize * 0.225).fill()
+cg.restoreGState()
+cg.saveGState()
+NSBezierPath(roundedRect: iconRect, xRadius: L.iconSize * 0.225, yRadius: L.iconSize * 0.225).addClip()
+icon.draw(in: iconRect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+cg.restoreGState()
+name.draw(at: NSPoint(x: iconRect.maxX + iconGap, y: iconRect.midY - name.size().height / 2))
+y += rowHeight + gapAfterRow
+
+// Headline, with the starred line on an accent block.
+for line in headline {
+    let text = headText(line)
+    let size = text.size()
+    let x = midX - size.width / 2
+    if line.contains("*") {
+        let pad = L.headSize * 0.16
+        let block = NSRect(x: x - pad, y: y + size.height * 0.1, width: size.width + 2 * pad, height: size.height * 0.86)
+        cg.saveGState()
+        cg.translateBy(x: block.midX, y: block.midY); cg.rotate(by: -0.02); cg.translateBy(x: -block.midX, y: -block.midY)
+        accent.setFill()
+        NSBezierPath(roundedRect: block, xRadius: L.headSize * 0.2, yRadius: L.headSize * 0.2).fill()
+        cg.restoreGState()
+    }
+    text.draw(at: NSPoint(x: x, y: y))
+    y += lineStep
+}
+y += gapAfterHead - L.headSize * 0.1
+sub.draw(at: NSPoint(x: midX - sub.size().width / 2, y: y))
+
+if showGuides {
+    NSColor.red.setStroke()
+    let path = NSBezierPath(rect: L.safe); path.lineWidth = 8; path.stroke()
 }
 
-for (path, spec) in zip([args[3], args[4]], layout.phones) {
-    phone(path, height: spec.height, center: spec.center)
-}
-
-NSGraphicsContext.restoreGraphicsState()
+NSGraphicsContext.current = nil
 guard let png = rep.representation(using: .png, properties: [:]) else { exit(1) }
 try! png.write(to: URL(fileURLWithPath: args[5]))
-print("wrote \(args[5]) (\(Int(W))×\(Int(H)))")
+print("wrote \(args[5]) (\(Int(W)) × \(Int(H)))")
