@@ -1,5 +1,6 @@
 // Renders the App Store creative assets in the same bold style as the store
-// posters: the icon, name and headline in the middle, a tilted phone on each side.
+// posters: the icon, name and headline in the middle, and around them real
+// pieces of the app, each labelled with the feature it shows.
 //
 //   header  5244 × 2950  universal asset (product-page header and hero placements)
 //   search  3840 × 2560  search results asset
@@ -7,38 +8,61 @@
 // The App Store crops these differently on every device, so everything that
 // must stay readable sits inside Apple's art safe area, a small box in the
 // middle (header 1402 × 962 at 1921,660; search 2168 × 1030 at 836,765).
-// The phones are background art and may be cut off.
+// The feature cards are background art and may be cut off.
 //
-//   swift Tools/generate_header.swift header|search <icon.png> <left-screen.png> <right-screen.png> <out.png> [--guides]
+//   swift Tools/generate_header.swift header|search <icon.png> <captures-dir> <out.png> [--guides]
 //
+// <captures-dir> holds 1320 × 2868 iPhone captures on sample data:
+// pipeline.png, overview.png, grades.png, paste.png, meetings.png.
 // --guides outlines the safe area, for checking a layout. Never upload that one.
 import AppKit
 
 let args = CommandLine.arguments
-guard args.count >= 6, ["header", "search"].contains(args[1]),
-      let icon = NSImage(contentsOfFile: args[2]),
-      let leftScreen = NSImage(contentsOfFile: args[3]),
-      let rightScreen = NSImage(contentsOfFile: args[4]) else {
-    print("usage: generate_header.swift header|search <icon.png> <left-screen.png> <right-screen.png> <out.png> [--guides]")
+guard args.count >= 5, ["header", "search"].contains(args[1]),
+      let icon = NSImage(contentsOfFile: args[2]) else {
+    print("usage: generate_header.swift header|search <icon.png> <captures-dir> <out.png> [--guides]")
     exit(1)
 }
+let capturesDir = args[3], outPath = args[4]
 let showGuides = args.contains("--guides")
+
+/// One labelled piece of a capture. `crop` is in capture pixels from the top-left.
+struct Card {
+    var file: String, crop: NSRect, label: String
+    var x: CGFloat, y: CGFloat, width: CGFloat, angle: CGFloat
+}
+let nextUp = NSRect(x: 49, y: 673, width: 1222, height: 735)
+let grade = NSRect(x: 60, y: 534, width: 1200, height: 522)
+let paste = NSRect(x: 45, y: 825, width: 1230, height: 700)
+let week = NSRect(x: 49, y: 551, width: 1222, height: 598)
+let meeting = NSRect(x: 45, y: 384, width: 1230, height: 1050)
 
 struct Layout {
     var W: CGFloat, H: CGFloat
     var safe: NSRect                       // top-left origin
     var iconSize: CGFloat, nameSize: CGFloat
-    var headSize: CGFloat, subSize: CGFloat
-    var phoneWidth: CGFloat
-    var leftCentre: CGPoint, rightCentre: CGPoint
+    var headSize: CGFloat, subSize: CGFloat, labelSize: CGFloat
+    var cards: [Card]
 }
 let L: Layout = args[1] == "header"
     ? Layout(W: 5244, H: 2950, safe: NSRect(x: 1921, y: 660, width: 1402, height: 962),
-             iconSize: 170, nameSize: 88, headSize: 158, subSize: 54, phoneWidth: 1080,
-             leftCentre: CGPoint(x: 900, y: 1650), rightCentre: CGPoint(x: 4344, y: 1650))
+             iconSize: 170, nameSize: 88, headSize: 158, subSize: 54, labelSize: 58,
+             cards: [
+                Card(file: "paste", crop: paste, label: "Paste your deadlines email", x: 250, y: 380, width: 1330, angle: -0.035),
+                Card(file: "pipeline", crop: nextUp, label: "Always know what is next", x: 330, y: 1640, width: 1330, angle: 0.03),
+                Card(file: "grades", crop: grade, label: "See the mark you need", x: 3650, y: 300, width: 1330, angle: 0.035),
+                Card(file: "meetings", crop: meeting, label: "Meeting notes and actions", x: 3600, y: 1330, width: 1330, angle: -0.03),
+                Card(file: "overview", crop: week, label: "Every deadline this week", x: 1957, y: 1960, width: 1330, angle: -0.015),
+             ])
     : Layout(W: 3840, H: 2560, safe: NSRect(x: 836, y: 765, width: 2168, height: 1030),
-             iconSize: 190, nameSize: 96, headSize: 222, subSize: 74, phoneWidth: 820,
-             leftCentre: CGPoint(x: 250, y: 1480), rightCentre: CGPoint(x: 3590, y: 1480))
+             iconSize: 190, nameSize: 96, headSize: 222, subSize: 74, labelSize: 54,
+             cards: [
+                Card(file: "paste", crop: paste, label: "Paste your deadlines email", x: 170, y: 130, width: 1160, angle: -0.035),
+                Card(file: "grades", crop: grade, label: "See the mark you need", x: 2500, y: 150, width: 1160, angle: 0.035),
+                Card(file: "pipeline", crop: nextUp, label: "Always know what is next", x: 180, y: 1960, width: 1160, angle: 0.03),
+                Card(file: "overview", crop: week, label: "Every deadline this week", x: 2500, y: 1990, width: 1160, angle: -0.03),
+                Card(file: "meetings", crop: meeting, label: "Meeting notes and actions", x: 1340, y: 2080, width: 1130, angle: 0.012),
+             ])
 let W = L.W, H = L.H
 
 func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> NSColor {
@@ -77,28 +101,52 @@ func font(_ size: CGFloat, _ weight: NSFont.Weight) -> NSFont {
     return system
 }
 
-// MARK: Phones, behind the text
+// MARK: Feature cards, behind the text
 
-func phone(_ screen: NSImage, centre: CGPoint, angle: CGFloat) {
-    let width = L.phoneWidth
-    let height = width * screen.size.height / screen.size.width
-    let rect = NSRect(x: centre.x - width / 2, y: centre.y - height / 2, width: width, height: height)
-    let radius = width * 0.125, bezel = width * 0.022
+func draw(_ card: Card) {
+    guard let capture = NSImage(contentsOfFile: "\(capturesDir)/\(card.file).png") else {
+        print("can't read \(card.file).png in \(capturesDir)"); exit(1)
+    }
+    // The capture may report points; crops are given in pixels.
+    let scale = capture.size.width / 1320
+    let source = NSRect(x: card.crop.minX * scale, y: capture.size.height - card.crop.maxY * scale,
+                        width: card.crop.width * scale, height: card.crop.height * scale)
+    let height = card.width * card.crop.height / card.crop.width
+    let rect = NSRect(x: card.x, y: card.y, width: card.width, height: height)
+    let radius = card.width * 0.05
     cg.saveGState()
-    cg.translateBy(x: rect.midX, y: rect.midY); cg.rotate(by: angle); cg.translateBy(x: -rect.midX, y: -rect.midY)
+    cg.translateBy(x: rect.midX, y: rect.midY); cg.rotate(by: card.angle); cg.translateBy(x: -rect.midX, y: -rect.midY)
+    let path = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
     cg.saveGState()
-    cg.setShadow(offset: CGSize(width: 0, height: -width * 0.05), blur: width * 0.13,
+    cg.setShadow(offset: CGSize(width: 0, height: -card.width * 0.03), blur: card.width * 0.09,
                  color: NSColor.black.withAlphaComponent(0.45).cgColor)
-    NSColor(white: 0.07, alpha: 1).setFill()
-    NSBezierPath(roundedRect: rect.insetBy(dx: -bezel, dy: -bezel), xRadius: radius + bezel, yRadius: radius + bezel).fill()
+    NSColor.white.setFill(); path.fill()
     cg.restoreGState()
-    NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).addClip()
-    screen.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
-                hints: [.interpolation: NSImageInterpolation.high])
+    cg.saveGState()
+    path.addClip()
+    capture.draw(in: rect, from: source, operation: .sourceOver, fraction: 1, respectFlipped: true,
+                 hints: [.interpolation: NSImageInterpolation.high])
+    cg.restoreGState()
+    NSColor.white.setStroke()
+    let border = NSBezierPath(roundedRect: rect.insetBy(dx: 5, dy: 5), xRadius: radius, yRadius: radius)
+    border.lineWidth = 10; border.stroke()
+
+    // Label pill, sitting on the card's top-left corner.
+    let text = NSAttributedString(string: card.label, attributes: [
+        .font: font(L.labelSize, .heavy), .foregroundColor: accentInk,
+    ])
+    let size = text.size()
+    let pill = NSRect(x: rect.minX + radius * 0.6, y: rect.minY - size.height * 1.25,
+                      width: size.width + L.labelSize * 1.2, height: size.height * 1.5)
+    cg.saveGState()
+    cg.setShadow(offset: CGSize(width: 0, height: -8), blur: 30, color: NSColor.black.withAlphaComponent(0.3).cgColor)
+    accent.setFill()
+    NSBezierPath(roundedRect: pill, xRadius: pill.height / 2, yRadius: pill.height / 2).fill()
+    cg.restoreGState()
+    text.draw(at: NSPoint(x: pill.minX + L.labelSize * 0.6, y: pill.midY - size.height / 2))
     cg.restoreGState()
 }
-phone(leftScreen, centre: L.leftCentre, angle: -0.07)
-phone(rightScreen, centre: L.rightCentre, angle: 0.07)
+L.cards.forEach(draw)
 
 // MARK: Text block, centred in the safe area
 
@@ -169,5 +217,5 @@ if showGuides {
 
 NSGraphicsContext.current = nil
 guard let png = rep.representation(using: .png, properties: [:]) else { exit(1) }
-try! png.write(to: URL(fileURLWithPath: args[5]))
-print("wrote \(args[5]) (\(Int(W)) × \(Int(H)))")
+try! png.write(to: URL(fileURLWithPath: outPath))
+print("wrote \(outPath) (\(Int(W)) × \(Int(H)))")
